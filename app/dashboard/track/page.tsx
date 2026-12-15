@@ -24,6 +24,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog"
 import { AppleCardMotion, CardGridSkeleton } from "@/components/ui/motion"
 import { Plus, Search, BookOpen, Edit, Trash2, Globe, EyeOff, Loader2, Video, Headphones, FileText } from "lucide-react"
+import { TrackBannerHeader } from "@/components/track-header"
 import { toast } from "sonner"
 
 interface TrackContentItem {
@@ -195,16 +196,17 @@ function GenericTrackContent() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-3xl font-bold">{trackInfo?.name || slug}</h1>
-          <p className="text-muted-foreground mt-1">{trackInfo?.description}</p>
-        </div>
-        <Button onClick={openAdd}>
-          <Plus className="h-4 w-4 ml-1" />
-          إضافة محتوى جديد
-        </Button>
-      </div>
+      <TrackBannerHeader
+        trackSlug={slug}
+        title={trackInfo?.name || slug}
+        subtitle={trackInfo?.description}
+        actions={
+          <Button onClick={openAdd} className="bg-white text-slate-900 hover:bg-white/90">
+            <Plus className="h-4 w-4 ml-1" />
+            إضافة محتوى جديد
+          </Button>
+        }
+      />
 
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
         <div className="relative flex-1 max-w-md">

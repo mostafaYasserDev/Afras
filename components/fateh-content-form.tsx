@@ -103,7 +103,7 @@ export default function FatehContentForm({ lecturers, content, mode }: FatehCont
           <h1 className="text-3xl font-bold text-foreground">
             {mode === "add" ? "إضافة محتوى جديد - مسار فاتح" : "تعديل المحتوى - مسار فاتح"}
           </h1>
-          <p className="text-gray-600 mt-1">
+          <p className="text-muted-foreground mt-1">
             {mode === "add" ? "إنشاء لقاء أو سلسلة قصصية جديدة" : "تحديث المحتوى الموجود"}
           </p>
         </div>

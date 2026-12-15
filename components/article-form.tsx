@@ -161,7 +161,7 @@ export default function ArticleForm({ lecturers, tracks, article, mode, articleT
               : (mode === "add" ? "إضافة مقال جديد" : "تعديل المقال")
             }
           </h1>
-          <p className="text-gray-600 mt-1">
+          <p className="text-muted-foreground mt-1">
             {isTranscript 
               ? (mode === "add" ? "إضافة تفريغ PDF أو صورة لمجلة المرتجز" : "تحديث التفريغ")
               : (mode === "add" ? "إنشاء مقال جديد لمجلة المرتجز" : "تحديث محتوى المقال")

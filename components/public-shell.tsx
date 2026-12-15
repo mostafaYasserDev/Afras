@@ -4,8 +4,8 @@ import type React from "react"
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useTheme } from "next-themes"
-import { Sun, Moon, LayoutDashboard, LogIn, Compass, Users, ImageIcon, Home } from "lucide-react"
+import { LayoutDashboard, LogIn, Compass, Users, ImageIcon, Home } from "lucide-react"
+import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
 import { Logo } from "@/components/ui/logo"
 import { useAuth } from "@/components/auth-provider"
@@ -21,12 +21,6 @@ const PUBLIC_NAV = [
 export function PublicShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const { user, adminProfile } = useAuth()
-  const { resolvedTheme, setTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
 
   const isAdmin = Boolean(user && adminProfile?.is_active)
 
@@ -57,17 +51,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
           </nav>
 
           <div className="flex items-center gap-2">
-            {mounted && (
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-                className="rounded-2xl"
-                aria-label="تبديل المظهر"
-              >
-                {resolvedTheme === "dark" ? <Sun className="h-5 w-5 text-amber-400" /> : <Moon className="h-5 w-5" />}
-              </Button>
-            )}
+            <ThemeToggle />
 
             <Link href={isAdmin ? "/dashboard" : "/auth/login"}>
               <Button size="sm" variant={isAdmin ? "default" : "outline"} className="rounded-2xl">

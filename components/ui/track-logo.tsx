@@ -12,7 +12,6 @@ const trackLogos: Record<string, string> = {
   "الأجدل": "/الأجدل.svg",
   "السكب": "/السكب.svg",
   "مجلة المرتجز": "/المرتجز.svg",
-  // شعار مسار فاتح
   "فاتح": "/[مسار] فاتح - 1 logo.svg",
   "جناح": "/جناح.svg",
   "الدبلومات الخاصة": "/دبلومات خاصة - 2 logo.svg",
@@ -24,16 +23,18 @@ export function TrackLogo({ trackName, className = "", width = 28, height = 28 }
   if (!logoPath) {
     return (
       <div
-        className={`rounded-full bg-white ${className}`}
-        style={{ width, height }}
-      />
+        className={`rounded-xl bg-primary/15 border border-primary/20 flex items-center justify-center text-primary font-bold text-xs shrink-0 ${className}`}
+        style={{ width: width + 8, height: height + 8 }}
+      >
+        {(trackName || "م")[0]}
+      </div>
     )
   }
 
   return (
     <div
-      className={`bg-white rounded-lg p-2 ${className}`}
-      style={{ width: width + 12, height: height + 12 }}
+      className={`bg-white/95 rounded-xl p-1.5 shadow-xs ring-1 ring-black/5 flex items-center justify-center shrink-0 ${className}`}
+      style={{ width: width + 8, height: height + 8 }}
     >
       <Image
         src={encodeURI(logoPath)}
@@ -46,16 +47,16 @@ export function TrackLogo({ trackName, className = "", width = 28, height = 28 }
   )
 }
 
-export function TrackLogoWithName({ trackName, className = "", logoWidth = 24, logoHeight = 24 }: TrackLogoProps & { logoWidth?: number; logoHeight?: number }) {
+export function TrackLogoWithName({
+  trackName,
+  className = "",
+  logoWidth = 24,
+  logoHeight = 24,
+}: TrackLogoProps & { logoWidth?: number; logoHeight?: number }) {
   return (
-    <div className={`flex items-center ${className}`}>
-      <TrackLogo 
-        trackName={trackName} 
-        width={logoWidth} 
-        height={logoHeight}
-        className="ml-2"
-      />
+    <div className={`flex items-center gap-2 ${className}`}>
+      <TrackLogo trackName={trackName} width={logoWidth} height={logoHeight} />
       <span className="text-sm font-medium">{trackName}</span>
     </div>
   )
-} 
+}

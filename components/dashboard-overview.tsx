@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useCallback } from "react"
 import Link from "next/link"
 import {
   BookOpen,
@@ -13,330 +13,372 @@ import {
   Clock,
   ArrowLeft,
   Sparkles,
+  Database,
+  Loader2,
+  CheckCircle2,
+  EyeOff,
 } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { LogoOnly } from "@/components/ui/logo"
 import { TrackLogo } from "@/components/ui/track-logo"
 import { AppleCardMotion } from "@/components/ui/motion"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   COLLECTIONS,
   DEFAULT_LEARNING_TRACKS,
-  countDocuments,
   listDocuments,
   type LearningTrackRecord,
 } from "@/lib/firebase/db"
+import { getTrackTheme } from "@/lib/tracks-theme"
+import { seedDemoData } from "@/lib/firebase/seed-demo"
+import { toast } from "sonner"
 
-interface OverviewCounts {
-  courses: number
-  lecturers: number
-  articles: number
-  transcripts: number
-  meetings: number
-  fateh: number
-  diplomas: number
-  media: number
+interface TrackStats {
+  total: number
+  published: number
 }
 
 interface RecentItem {
   id: string
   title: string
   typeLabel: string
+  color: string
   href: string
+  isPublished: boolean
   created_at?: string
 }
 
-const INITIAL_COUNTS: OverviewCounts = {
-  courses: 0,
-  lecturers: 0,
-  articles: 0,
-  transcripts: 0,
-  meetings: 0,
-  fateh: 0,
-  diplomas: 0,
-  media: 0,
-}
-
 export default function DashboardOverview() {
-  const [counts, setCounts] = useState<OverviewCounts>(INITIAL_COUNTS)
   const [tracks, setTracks] = useState<Omit<LearningTrackRecord, "id">[]>(DEFAULT_LEARNING_TRACKS)
-  const [trackContentCounts, setTrackContentCounts] = useState<Record<string, number>>({})
+  const [trackStats, setTrackStats] = useState<Record<string, TrackStats>>({})
+  const [summary, setSummary] = useState({ totalItems: 0, publishedItems: 0, lecturers: 0, media: 0 })
   const [recent, setRecent] = useState<RecentItem[]>([])
   const [loading, setLoading] = useState(true)
+  const [seeding, setSeeding] = useState(false)
 
-  useEffect(() => {
-    let active = true
-    async function loadStats() {
-      try {
-        const [
-          courses,
-          lecturers,
-          articles,
-          transcripts,
-          meetings,
-          fateh,
-          diplomas,
-          media,
-          latestCourses,
-          latestMeetings,
-          latestArticles,
-          latestDiplomas,
-          trackDocs,
-          trackContentDocs,
-        ] = await Promise.all([
-          countDocuments(COLLECTIONS.ZAD_COURSES),
-          countDocuments(COLLECTIONS.LECTURERS),
-          countDocuments(COLLECTIONS.MORTAJEZ_ARTICLES),
-          countDocuments(COLLECTIONS.MORTAJEZ_TRANSCRIPTS),
-          countDocuments(COLLECTIONS.AJDAL_MEETINGS),
-          countDocuments(COLLECTIONS.FATEH_CONTENT),
-          countDocuments(COLLECTIONS.SPECIAL_DIPLOMAS),
-          countDocuments(COLLECTIONS.MEDIA_LIBRARY),
-          listDocuments<any>(COLLECTIONS.ZAD_COURSES, { orderByField: "created_at", orderDirection: "desc", limitCount: 3 }),
-          listDocuments<any>(COLLECTIONS.AJDAL_MEETINGS, { orderByField: "created_at", orderDirection: "desc", limitCount: 3 }),
-          listDocuments<any>(COLLECTIONS.MORTAJEZ_ARTICLES, { orderByField: "created_at", orderDirection: "desc", limitCount: 3 }),
-          listDocuments<any>(COLLECTIONS.SPECIAL_DIPLOMAS, { orderByField: "created_at", orderDirection: "desc", limitCount: 3 }),
-          listDocuments<LearningTrackRecord>(COLLECTIONS.LEARNING_TRACKS),
-          listDocuments<any>(COLLECTIONS.TRACK_CONTENT),
-        ])
+  const loadDashboard = useCallback(async () => {
+    setLoading(true)
+    try {
+      const [
+        trackDocs,
+        courses,
+        lectures,
+        meetings,
+        articles,
+        transcripts,
+        fateh,
+        diplomas,
+        trackContent,
+        lecturers,
+        media,
+      ] = await Promise.all([
+        listDocuments<LearningTrackRecord>(COLLECTIONS.LEARNING_TRACKS),
+        listDocuments<any>(COLLECTIONS.ZAD_COURSES, { orderByField: "created_at", orderDirection: "desc" }),
+        listDocuments<any>(COLLECTIONS.ZAD_LECTURES),
+        listDocuments<any>(COLLECTIONS.AJDAL_MEETINGS, { orderByField: "created_at", orderDirection: "desc" }),
+        listDocuments<any>(COLLECTIONS.MORTAJEZ_ARTICLES, { orderByField: "created_at", orderDirection: "desc" }),
+        listDocuments<any>(COLLECTIONS.MORTAJEZ_TRANSCRIPTS, { orderByField: "created_at", orderDirection: "desc" }),
+        listDocuments<any>(COLLECTIONS.FATEH_CONTENT, { orderByField: "created_at", orderDirection: "desc" }),
+        listDocuments<any>(COLLECTIONS.SPECIAL_DIPLOMAS, { orderByField: "created_at", orderDirection: "desc" }),
+        listDocuments<any>(COLLECTIONS.TRACK_CONTENT, { orderByField: "created_at", orderDirection: "desc" }),
+        listDocuments<any>(COLLECTIONS.LECTURERS),
+        listDocuments<any>(COLLECTIONS.MEDIA_LIBRARY),
+      ])
 
-        if (!active) return
-
-        setCounts({ courses, lecturers, articles, transcripts, meetings, fateh, diplomas, media })
-        if (trackDocs.length > 0) {
-          setTracks([...trackDocs].sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0)))
-        }
-        const tcMap: Record<string, number> = {}
-        for (const item of trackContentDocs) {
-          if (item.track_slug) tcMap[item.track_slug] = (tcMap[item.track_slug] || 0) + 1
-        }
-        setTrackContentCounts(tcMap)
-
-        const merged: RecentItem[] = [
-          ...latestCourses.map((c) => ({
-            id: `c-${c.id}`,
-            title: c.title,
-            typeLabel: "دورة زاد الركب",
-            href: `/dashboard/zad-alrakb/lectures?courseId=${c.id}`,
-            created_at: c.created_at,
-          })),
-          ...latestMeetings.map((m) => ({
-            id: `m-${m.id}`,
-            title: m.title,
-            typeLabel: "لقاء الأجدل",
-            href: `/dashboard/ajdal/edit?id=${m.id}`,
-            created_at: m.created_at,
-          })),
-          ...latestArticles.map((a) => ({
-            id: `a-${a.id}`,
-            title: a.title,
-            typeLabel: "مقال المرتجز",
-            href: `/dashboard/mortajez/detail?id=${a.id}&type=article`,
-            created_at: a.created_at,
-          })),
-          ...latestDiplomas.map((d) => ({
-            id: `d-${d.id}`,
-            title: d.title,
-            typeLabel: "دبلومة خاصة",
-            href: `/dashboard/diplomas/detail?id=${d.id}`,
-            created_at: d.created_at,
-          })),
-        ]
-          .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))
-          .slice(0, 6)
-
-        setRecent(merged)
-      } catch (err) {
-        console.error("Failed to load overview stats:", err)
-      } finally {
-        if (active) setLoading(false)
+      if (trackDocs.length > 0) {
+        setTracks([...trackDocs].sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0)))
       }
-    }
-    loadStats()
-    return () => {
-      active = false
+
+      const countPublished = (arr: any[]) => arr.filter((x) => Boolean(x.is_published)).length
+
+      const statsMap: Record<string, TrackStats> = {
+        "zad-alrakb": { total: courses.length, published: countPublished(courses) },
+        ajdal: { total: meetings.length, published: countPublished(meetings) },
+        mortajez: {
+          total: articles.length + transcripts.length,
+          published: countPublished(articles) + countPublished(transcripts),
+        },
+        fateh: { total: fateh.length, published: countPublished(fateh) },
+        diplomas: { total: diplomas.length, published: countPublished(diplomas) },
+      }
+
+      for (const tc of trackContent) {
+        const s = tc.track_slug || "alsakb"
+        if (!statsMap[s]) statsMap[s] = { total: 0, published: 0 }
+        statsMap[s].total += 1
+        if (tc.is_published) statsMap[s].published += 1
+      }
+      setTrackStats(statsMap)
+
+      const allItems = [...courses, ...lectures, ...meetings, ...articles, ...transcripts, ...fateh, ...diplomas, ...trackContent, ...media]
+      setSummary({
+        totalItems: allItems.length,
+        publishedItems: countPublished(allItems),
+        lecturers: lecturers.length,
+        media: media.length,
+      })
+
+      const mergedRecent: RecentItem[] = [
+        ...courses.slice(0, 3).map((c) => ({
+          id: `c-${c.id}`,
+          title: c.title,
+          typeLabel: "زاد الركب",
+          color: getTrackTheme("zad-alrakb").color,
+          href: `/dashboard/zad-alrakb/lectures?courseId=${c.id}`,
+          isPublished: Boolean(c.is_published),
+          created_at: c.created_at,
+        })),
+        ...meetings.slice(0, 2).map((m) => ({
+          id: `m-${m.id}`,
+          title: m.title,
+          typeLabel: "الأجدل",
+          color: getTrackTheme("ajdal").color,
+          href: `/dashboard/ajdal/edit?id=${m.id}`,
+          isPublished: Boolean(m.is_published),
+          created_at: m.created_at,
+        })),
+        ...articles.slice(0, 2).map((a) => ({
+          id: `a-${a.id}`,
+          title: a.title,
+          typeLabel: "المرتجز",
+          color: getTrackTheme("mortajez").color,
+          href: `/dashboard/mortajez/detail?id=${a.id}&type=article`,
+          isPublished: Boolean(a.is_published),
+          created_at: a.created_at,
+        })),
+        ...diplomas.slice(0, 2).map((d) => ({
+          id: `d-${d.id}`,
+          title: d.title,
+          typeLabel: "الدبلومات",
+          color: getTrackTheme("diplomas").color,
+          href: `/dashboard/diplomas/detail?id=${d.id}`,
+          isPublished: Boolean(d.is_published),
+          created_at: d.created_at,
+        })),
+        ...fateh.slice(0, 2).map((f) => ({
+          id: `f-${f.id}`,
+          title: f.title,
+          typeLabel: "فاتح",
+          color: getTrackTheme("fateh").color,
+          href: `/dashboard/fateh/detail?id=${f.id}`,
+          isPublished: Boolean(f.is_published),
+          created_at: f.created_at,
+        })),
+      ]
+        .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))
+        .slice(0, 6)
+
+      setRecent(mergedRecent)
+    } catch (err) {
+      console.error("Failed to load dashboard:", err)
+      toast.error("تعذر تحميل بيانات لوحة التحكم")
+    } finally {
+      setLoading(false)
     }
   }, [])
 
-  const stats = [
-    {
-      title: "دورات زاد الركب",
-      value: counts.courses,
-      description: "دورة مسجلة",
-      icon: BookOpen,
-      color: "text-sky-500",
-      bgColor: "bg-sky-500/10",
-      href: "/dashboard/zad-alrakb",
-    },
-    {
-      title: "المحاضرون",
-      value: counts.lecturers,
-      description: "محاضر مسجل",
-      icon: Users,
-      color: "text-emerald-500",
-      bgColor: "bg-emerald-500/10",
-      href: "/dashboard/lecturers",
-    },
-    {
-      title: "مجلة المرتجز",
-      value: counts.articles + counts.transcripts,
-      description: `${counts.articles} مقال • ${counts.transcripts} تفريغ`,
-      icon: FileText,
-      color: "text-violet-500",
-      bgColor: "bg-violet-500/10",
-      href: "/dashboard/mortajez",
-    },
-    {
-      title: "لقاءات الأجدل",
-      value: counts.meetings,
-      description: "لقاء حواري",
-      icon: MessageSquare,
-      color: "text-amber-500",
-      bgColor: "bg-amber-500/10",
-      href: "/dashboard/ajdal",
-    },
-    {
-      title: "المكتبة الإعلامية",
-      value: counts.media,
-      description: "ملف إعلامي",
-      icon: ImageIcon,
-      color: "text-teal-500",
-      bgColor: "bg-teal-500/10",
-      href: "/dashboard/media",
-    },
-    {
-      title: "الدبلومات الخاصة",
-      value: counts.diplomas,
-      description: "دبلوم متخصص",
-      icon: GraduationCap,
-      color: "text-indigo-500",
-      bgColor: "bg-indigo-500/10",
-      href: "/dashboard/diplomas",
-    },
-  ]
+  useEffect(() => {
+    loadDashboard()
+  }, [loadDashboard])
 
-  const getTrackCount = (slug: string) => {
-    switch (slug) {
-      case "zad-alrakb":
-        return { count: counts.courses, unit: "دورات" }
-      case "ajdal":
-        return { count: counts.meetings, unit: "لقاءات" }
-      case "mortajez":
-        return { count: counts.articles + counts.transcripts, unit: "مواد" }
-      case "fateh":
-        return { count: counts.fateh, unit: "محتوى" }
-      case "diplomas":
-        return { count: counts.diplomas, unit: "دبلومات" }
-      default:
-        return { count: trackContentCounts[slug] || 0, unit: "مواد" }
+  const handleSeedDemo = async () => {
+    setSeeding(true)
+    try {
+      await seedDemoData()
+      toast.success("تمت إضافة البيانات التجريبية في جميع المسارات بنجاح")
+      await loadDashboard()
+    } catch (err) {
+      console.error(err)
+      toast.error("حدث خطأ أثناء تهيئة البيانات التجريبية")
+    } finally {
+      setSeeding(false)
     }
   }
 
-  const quickActions = [
-    { label: "دورة زاد الركب", href: "/dashboard/zad-alrakb/add" },
-    { label: "لقاء الأجدل", href: "/dashboard/ajdal/add" },
-    { label: "مقال / تفريغ", href: "/dashboard/mortajez/add" },
-    { label: "محاضر جديد", href: "/dashboard/lecturers/add" },
-  ]
+  const publishRate = summary.totalItems > 0 ? Math.round((summary.publishedItems / summary.totalItems) * 100) : 0
+
+  const getAddHref = (slug: string) => {
+    switch (slug) {
+      case "zad-alrakb":
+        return "/dashboard/zad-alrakb/add"
+      case "ajdal":
+        return "/dashboard/ajdal/add"
+      case "mortajez":
+        return "/dashboard/mortajez/add"
+      case "fateh":
+        return "/dashboard/fateh/add"
+      case "diplomas":
+        return "/dashboard/diplomas/add"
+      default:
+        return `/dashboard/track?slug=${slug}`
+    }
+  }
 
   return (
     <div className="space-y-6">
-      {/* Telegram / iOS Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-[#1c2b3a] via-[#172330] to-[#0f1720] p-6 sm:p-8 text-white shadow-lg border border-white/10">
-        <div className="absolute -left-16 -top-16 w-56 h-56 rounded-full bg-primary/20 blur-3xl pointer-events-none" />
-        <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-xs font-medium text-sky-300 backdrop-blur-md">
-              <Sparkles className="h-3.5 w-3.5" />
-              لوحة تحكم أفراس
+      {/* Adaptive Command Center Hero */}
+      <div className="ios-card p-6 sm:p-8 relative overflow-hidden">
+        <div className="absolute -left-24 -top-24 w-72 h-72 rounded-full bg-primary/10 blur-3xl pointer-events-none" />
+        <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="flex items-start sm:items-center gap-4">
+            <div className="p-3 rounded-2xl bg-secondary/80 border border-border shrink-0">
+              <LogoOnly width={42} height={42} />
             </div>
-            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">مرحباً بك في مساحة الإدارة</h1>
-            <p className="text-sm sm:text-base text-white/75">
-              إدارة متكاملة وسريعة للمسارات التعليمية والمحاضرين والمكتبة الإعلامية
-            </p>
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">مركز قيادة أفراس</h1>
+                <Badge variant="secondary" className="gap-1 text-primary">
+                  <Sparkles className="h-3 w-3" />
+                  حي ومباشر
+                </Badge>
+              </div>
+              <p className="text-sm sm:text-base text-muted-foreground">
+                متابعة فورية للمسارات التعليمية، حالة النشر، وإدارة المحتوى
+              </p>
+            </div>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            {quickActions.map((act) => (
-              <Link
-                key={act.href}
-                href={act.href}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-white/10 hover:bg-primary text-white text-xs sm:text-sm font-medium backdrop-blur-md border border-white/10 transition-all active:scale-[0.97]"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                {act.label}
-              </Link>
-            ))}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button variant="outline" size="sm" onClick={handleSeedDemo} disabled={seeding}>
+              {seeding ? <Loader2 className="h-4 w-4 animate-spin ml-1" /> : <Database className="h-4 w-4 ml-1 text-primary" />}
+              تهيئة بيانات تجريبية
+            </Button>
+            <Link href="/dashboard/tracks">
+              <Button size="sm">إدارة المسارات</Button>
+            </Link>
           </div>
+        </div>
+
+        {/* Publishing Health Bar */}
+        <div className="mt-6 pt-5 border-t border-border grid grid-cols-1 sm:grid-cols-4 gap-4 items-center">
+          <div className="sm:col-span-2 space-y-2">
+            <div className="flex items-center justify-between text-xs font-medium">
+              <span className="text-muted-foreground">نسبة المحتوى المنشور للزوار</span>
+              <span className="font-bold text-foreground">
+                {loading ? "..." : `${publishRate}% (${summary.publishedItems} من ${summary.totalItems})`}
+              </span>
+            </div>
+            <div className="h-2.5 w-full rounded-full bg-secondary overflow-hidden">
+              <div
+                className="h-full rounded-full bg-primary transition-all duration-500"
+                style={{ width: `${publishRate}%` }}
+              />
+            </div>
+          </div>
+
+          <Link href="/dashboard/lecturers" className="flex items-center justify-between p-3 rounded-2xl bg-secondary/60 hover:bg-secondary transition-colors">
+            <div className="flex items-center gap-2.5">
+              <Users className="h-4 w-4 text-emerald-500" />
+              <span className="text-sm font-medium">المحاضرون</span>
+            </div>
+            <span className="text-lg font-bold">{loading ? "..." : summary.lecturers}</span>
+          </Link>
+
+          <Link href="/dashboard/media" className="flex items-center justify-between p-3 rounded-2xl bg-secondary/60 hover:bg-secondary transition-colors">
+            <div className="flex items-center gap-2.5">
+              <ImageIcon className="h-4 w-4 text-teal-500" />
+              <span className="text-sm font-medium">المكتبة الإعلامية</span>
+            </div>
+            <span className="text-lg font-bold">{loading ? "..." : summary.media}</span>
+          </Link>
         </div>
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {stats.map((stat, idx) => (
-          <AppleCardMotion key={stat.title} index={idx}>
-            <Link href={stat.href} className="block ios-card p-5 hover:border-primary/40">
-              <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <p className="text-sm font-medium text-muted-foreground">{stat.title}</p>
-                  {loading ? (
-                    <Skeleton className="h-8 w-16 my-1" />
-                  ) : (
-                    <p className="text-3xl font-bold tracking-tight">{stat.value}</p>
-                  )}
-                  <p className="text-xs text-muted-foreground">{stat.description}</p>
-                </div>
-                <div className={`p-3.5 rounded-2xl ${stat.bgColor}`}>
-                  <stat.icon className={`h-6 w-6 ${stat.color}`} />
-                </div>
-              </div>
-            </Link>
-          </AppleCardMotion>
-        ))}
-      </div>
-
-      {/* Learning Tracks + Recent Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Tracks */}
-        <div className="lg:col-span-2 ios-card p-6 space-y-4">
+      {/* Branded Tracks Grid */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-bold">المسارات التعليمية</h2>
-            <p className="text-sm text-muted-foreground">وصول سريع إلى مسارات المنصة</p>
+            <h2 className="text-xl font-bold">المسارات التعليمية وهويتها</h2>
+            <p className="text-sm text-muted-foreground">كل مسار بطابعه الخاص وإحصائيات النشر المباشرة</p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {tracks.map((track) => {
-              const info = getTrackCount(track.slug)
+          <Link href="/dashboard/tracks">
+            <Button variant="ghost" size="sm">
+              تخصيص المسارات
+              <ArrowLeft className="h-4 w-4 mr-1" />
+            </Button>
+          </Link>
+        </div>
+
+        {loading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Skeleton key={i} className="h-40 rounded-2xl" />
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {tracks.map((track, idx) => {
+              const theme = getTrackTheme(track.slug)
+              const st = trackStats[track.slug] || { total: 0, published: 0 }
+              const drafts = Math.max(0, st.total - st.published)
               const href = track.href || `/dashboard/track?slug=${track.slug}`
+
               return (
-                <Link key={track.slug} href={href}>
-                  <div
-                    className={`flex items-center justify-between p-4 rounded-2xl border border-border transition-all ${
-                      !track.is_active
-                        ? "opacity-55 bg-secondary/30 hover:bg-secondary/60"
-                        : "bg-secondary/40 hover:bg-secondary/80 hover:border-primary/40 active:scale-[0.98]"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <TrackLogo trackName={track.name} width={26} height={26} />
-                      <div>
-                        <h3 className="font-semibold text-base">{track.name}</h3>
-                        <p className="text-xs text-muted-foreground">
-                          {loading ? "..." : `${info.count} ${info.unit}`} {!track.is_active ? "• مخفي عن الزوار" : ""}
-                        </p>
+                <AppleCardMotion
+                  key={track.slug}
+                  index={idx}
+                  className="ios-card overflow-hidden flex flex-col justify-between"
+                >
+                  {/* Top Track Color Accent Bar */}
+                  <div className="h-1.5 w-full" style={{ backgroundColor: theme.color }} />
+
+                  <div className="p-5 space-y-4 flex-1 flex flex-col justify-between">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <TrackLogo trackName={track.name} width={30} height={30} />
+                        <div className="min-w-0">
+                          <h3 className="text-lg font-bold truncate">{track.name}</h3>
+                          <p className="text-xs text-muted-foreground line-clamp-1">{track.description}</p>
+                        </div>
                       </div>
+                      {!track.is_active && <Badge variant="secondary">مخفي</Badge>}
                     </div>
-                    <ArrowLeft className="h-4 w-4 text-muted-foreground" />
+
+                    <div className="flex items-center gap-3 text-xs">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-medium">
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        {st.published} منشور
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary text-muted-foreground font-medium">
+                        <EyeOff className="h-3.5 w-3.5" />
+                        {drafts} مسودة
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-3 border-t border-border gap-2">
+                      <Link href={href} className="flex-1">
+                        <Button variant="outline" size="sm" className="w-full justify-between">
+                          <span>فتح المسار</span>
+                          <ArrowLeft className="h-3.5 w-3.5" />
+                        </Button>
+                      </Link>
+                      <Link href={getAddHref(track.slug)}>
+                        <Button
+                          size="sm"
+                          className="text-white"
+                          style={{ backgroundColor: theme.color }}
+                        >
+                          <Plus className="h-4 w-4 ml-1" />
+                          إضافة
+                        </Button>
+                      </Link>
+                    </div>
                   </div>
-                </Link>
+                </AppleCardMotion>
               )
             })}
           </div>
-        </div>
+        )}
+      </div>
 
-        {/* Recent Activity */}
-        <div className="ios-card p-6 space-y-4">
+      {/* Recent Activity + Quick Shortcuts */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 ios-card p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-xl font-bold">أحدث الإضافات</h2>
-              <p className="text-sm text-muted-foreground">آخر العناصر المسجلة في Firestore</p>
+              <h2 className="text-xl font-bold">أحدث الإضافات في المنصة</h2>
+              <p className="text-sm text-muted-foreground">وصول سريع لآخر المواد المضافة</p>
             </div>
             <Clock className="h-4 w-4 text-muted-foreground" />
           </div>
@@ -348,8 +390,8 @@ export default function DashboardOverview() {
               ))}
             </div>
           ) : recent.length === 0 ? (
-            <div className="text-center py-10 text-sm text-muted-foreground">
-              لا توجد إضافات بعد. ابدأ بإضافة أول دورة أو مقال!
+            <div className="text-center py-8 text-sm text-muted-foreground space-y-3">
+              <p>لا توجد بيانات بعد. اضغط على "تهيئة بيانات تجريبية" بالأعلى لملء المنصة فوراً!</p>
             </div>
           ) : (
             <div className="ios-inset-group">
@@ -357,17 +399,54 @@ export default function DashboardOverview() {
                 <Link
                   key={item.id}
                   href={item.href}
-                  className="flex items-center justify-between px-4 py-3 hover:bg-secondary/60 transition-colors"
+                  className="flex items-center justify-between px-4 py-3 hover:bg-secondary/60 transition-colors gap-3"
                 >
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium truncate">{item.title}</p>
-                    <p className="text-xs text-muted-foreground">{item.typeLabel}</p>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold truncate">{item.title}</p>
+                      <p className="text-xs text-muted-foreground">{item.typeLabel}</p>
+                    </div>
                   </div>
-                  <ArrowLeft className="h-4 w-4 text-muted-foreground shrink-0 mr-2" />
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Badge variant={item.isPublished ? "default" : "secondary"}>
+                      {item.isPublished ? "منشور" : "مسودة"}
+                    </Badge>
+                    <ArrowLeft className="h-4 w-4 text-muted-foreground" />
+                  </div>
                 </Link>
               ))}
             </div>
           )}
+        </div>
+
+        <div className="ios-card p-6 space-y-4">
+          <div>
+            <h2 className="text-xl font-bold">إجراءات سريعة</h2>
+            <p className="text-sm text-muted-foreground">اختصارات الإضافة المباشرة</p>
+          </div>
+          <div className="grid grid-cols-1 gap-2.5">
+            {[
+              { label: "إضافة دورة زاد الركب", href: "/dashboard/zad-alrakb/add", icon: BookOpen },
+              { label: "إضافة لقاء الأجدل", href: "/dashboard/ajdal/add", icon: MessageSquare },
+              { label: "إضافة مقال المرتجز", href: "/dashboard/mortajez/add", icon: FileText },
+              { label: "إضافة تفريغ نصي/PDF", href: "/dashboard/mortajez/add?type=transcript", icon: FileText },
+              { label: "إضافة دبلومة خاصة", href: "/dashboard/diplomas/add", icon: GraduationCap },
+              { label: "إضافة محاضر جديد", href: "/dashboard/lecturers/add", icon: Users },
+            ].map((s) => (
+              <Link
+                key={s.href}
+                href={s.href}
+                className="flex items-center justify-between p-3 rounded-2xl bg-secondary/50 hover:bg-secondary transition-colors text-sm font-medium"
+              >
+                <span className="flex items-center gap-2.5">
+                  <s.icon className="h-4 w-4 text-primary" />
+                  {s.label}
+                </span>
+                <Plus className="h-4 w-4 text-muted-foreground" />
+              </Link>
+            ))}
+          </div>
         </div>
       </div>
     </div>

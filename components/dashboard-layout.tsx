@@ -4,7 +4,6 @@ import type React from "react"
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { useTheme } from "next-themes"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   BookOpen,
@@ -18,14 +17,14 @@ import {
   Home,
   ShieldCheck,
   Search,
-  Sun,
-  Moon,
   GraduationCap,
   Sparkles,
   Layers,
   ExternalLink,
 } from "lucide-react"
 import { COLLECTIONS, DEFAULT_LEARNING_TRACKS, listDocuments, type LearningTrackRecord } from "@/lib/firebase/db"
+import { getTrackTheme } from "@/lib/tracks-theme"
+import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/components/auth-provider"
 import AuthGuard from "@/components/auth-guard"
@@ -59,15 +58,12 @@ interface DashboardLayoutProps {
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [commandOpen, setCommandOpen] = useState(false)
-  const [mounted, setMounted] = useState(false)
   const [tracks, setTracks] = useState<Omit<LearningTrackRecord, "id">[]>(DEFAULT_LEARNING_TRACKS)
   const pathname = usePathname()
   const router = useRouter()
   const { signOut, adminProfile, user } = useAuth()
-  const { resolvedTheme, setTheme } = useTheme()
 
   useEffect(() => {
-    setMounted(true)
     listDocuments<LearningTrackRecord>(COLLECTIONS.LEARNING_TRACKS)
       .then((docs) => {
         if (docs.length > 0) {
@@ -138,6 +134,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           <p className="px-3 text-xs font-semibold text-muted-foreground mb-2">المسارات التعليمية</p>
           {tracks.map((track) => {
             const TrackIcon = TRACK_ICONS[track.slug] || BookOpen
+            const trackTheme = getTrackTheme(track.slug)
             const href = track.href || `/dashboard/track?slug=${track.slug}`
             const active = track.is_active && isNavActive(href.split("?")[0]) && (
               !href.includes("slug=") || (typeof window !== "undefined" && window.location.search.includes(track.slug))
@@ -150,7 +147,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 onClick={() => setSidebarOpen(false)}
                 className={`relative flex items-center justify-between px-3.5 py-2.5 text-sm font-medium rounded-xl transition-colors ${
                   active
-                    ? "text-primary-foreground"
+                    ? "text-white"
                     : track.is_active
                       ? "text-foreground/80 hover:bg-secondary/80 hover:text-foreground"
                       : "text-muted-foreground/60 hover:bg-secondary/50"
@@ -160,7 +157,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   <motion.span
                     layoutId="sidebar-active-pill"
                     transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-xl bg-primary shadow-sm"
+                    className="absolute inset-0 rounded-xl shadow-sm"
+                    style={{ backgroundColor: trackTheme.color }}
                   />
                 )}
                 <div className="relative z-10 flex items-center gap-3">
@@ -271,17 +269,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   الموقع العام
                 </Button>
               </Link>
-              {mounted && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-                  className="rounded-2xl"
-                  title={resolvedTheme === "dark" ? "الوضع النهاري" : "الوضع الليلي"}
-                >
-                  {resolvedTheme === "dark" ? <Sun className="h-5 w-5 text-amber-400" /> : <Moon className="h-5 w-5" />}
-                </Button>
-              )}
+              <ThemeToggle />
             </div>
           </header>
 

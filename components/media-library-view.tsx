@@ -100,7 +100,7 @@ export default function MediaLibraryView({ mediaItems, selectedType, onDeleted }
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-4xl font-bold text-foreground">المكتبة الإعلامية</h1>
-          <p className="text-lg text-gray-600 mt-1">إدارة الملفات الإعلامية والوسائط</p>
+          <p className="text-lg text-muted-foreground mt-1">إدارة الملفات الإعلامية والوسائط</p>
         </div>
         <Link href="/dashboard/media/add">
           <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">
@@ -114,7 +114,7 @@ export default function MediaLibraryView({ mediaItems, selectedType, onDeleted }
       <div className="flex flex-col sm:flex-row gap-4">
         <div className="flex-1">
           <div className="relative">
-            <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+            <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
             <Input
               placeholder="ابحث بالعنوان أو العلامات..."
               value={searchTerm}
@@ -148,7 +148,7 @@ export default function MediaLibraryView({ mediaItems, selectedType, onDeleted }
                 <div className="flex items-start justify-between">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-2">
-                      <MediaIcon className="h-5 w-5 text-gray-500" />
+                      <MediaIcon className="h-5 w-5 text-muted-foreground" />
                       <Badge variant="outline">{getMediaTypeLabel(itemType)}</Badge>
                     </div>
                     <CardTitle className="text-lg text-foreground line-clamp-2">{item.title}</CardTitle>
@@ -157,12 +157,12 @@ export default function MediaLibraryView({ mediaItems, selectedType, onDeleted }
                     )}
                   </div>
                   {/* Thumbnail (optional) */}
-                  <div className="w-24 h-16 rounded bg-gray-100 flex items-center justify-center overflow-hidden ml-3">
+                  <div className="w-24 h-16 rounded bg-secondary flex items-center justify-center overflow-hidden ml-3">
                     {item.thumbnail_url ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={item.thumbnail_url} alt={item.title} className="w-full h-full object-cover" />
                     ) : (
-                      <MediaIcon className="h-6 w-6 text-gray-400" />
+                      <MediaIcon className="h-6 w-6 text-muted-foreground" />
                     )}
                   </div>
                 </div>
@@ -203,9 +203,9 @@ export default function MediaLibraryView({ mediaItems, selectedType, onDeleted }
 
       {filteredItems.length === 0 && (
         <div className="text-center py-12">
-          <ImageIcon className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2">لا توجد ملفات إعلامية</h3>
-          <p className="text-gray-500">لم يتم العثور على ملفات تطابق معايير البحث</p>
+          <ImageIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-lg font-medium text-foreground mb-2">لا توجد ملفات إعلامية</h3>
+          <p className="text-muted-foreground">لم يتم العثور على ملفات تطابق معايير البحث</p>
         </div>
       )}
       <ConfirmDeleteDialog

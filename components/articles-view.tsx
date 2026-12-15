@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Plus, Search, FileText, User, Calendar, Star, Edit, Trash2, Eye } from "lucide-react"
+import { TrackBannerHeader } from "@/components/track-header"
 import Link from "next/link"
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog"
 import { COLLECTIONS, deleteDocument } from "@/lib/firebase/db"
@@ -125,37 +126,33 @@ export default function ArticlesView({ articles, lecturers, tracks, selectedCate
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-4xl font-bold text-foreground">
-            مجلة المرتجز
-          </h1>
-          <p className="text-lg text-gray-600 mt-1">
-            إدارة المقالات والتفريغات (PDF/صور)
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/dashboard/mortajez/add">
-            <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">
-              <Plus className="h-4 w-4 ml-1" />
-              إضافة مقال
-            </Button>
-          </Link>
-          <Link href="/dashboard/mortajez/add?type=transcript">
-            <Button variant="outline">
-              <Plus className="h-4 w-4 ml-1" />
-              إضافة تفريغ
-            </Button>
-          </Link>
-        </div>
-      </div>
+      <TrackBannerHeader
+        trackSlug="mortajez"
+        title="مجلة المرتجز"
+        subtitle="إدارة المقالات والأبحاث والتفريغات (PDF/نص)"
+        actions={
+          <>
+            <Link href="/dashboard/mortajez/add">
+              <Button className="bg-white text-slate-900 hover:bg-white/90">
+                <Plus className="h-4 w-4 ml-1" />
+                إضافة مقال
+              </Button>
+            </Link>
+            <Link href="/dashboard/mortajez/add?type=transcript">
+              <Button variant="outline" className="bg-white/15 text-white border-white/25 hover:bg-white/25">
+                <Plus className="h-4 w-4 ml-1" />
+                إضافة تفريغ
+              </Button>
+            </Link>
+          </>
+        }
+      />
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-4">
         <div className="flex-1">
           <div className="relative">
-            <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+            <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
             <Input
               placeholder="البحث في مجلة المرتجز..."
               value={searchTerm}
@@ -239,23 +236,23 @@ export default function ArticlesView({ articles, lecturers, tracks, selectedCate
               </div>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-gray-600 line-clamp-3 mb-4">{article.excerpt}</p>
+              <p className="text-sm text-muted-foreground line-clamp-3 mb-4">{article.excerpt}</p>
 
               {/* Article Meta */}
               <div className="space-y-2 mb-4">
                 {article.lecturers && (
-                  <div className="flex items-center text-sm text-gray-500">
+                  <div className="flex items-center text-sm text-muted-foreground">
                     <User className="h-4 w-4 ml-2" />
                     <span>{article.lecturers.name}</span>
                   </div>
                 )}
-                <div className="flex items-center text-sm text-gray-500">
+                <div className="flex items-center text-sm text-muted-foreground">
                   <Calendar className="h-4 w-4 ml-2" />
                   <span>{formatDate(article.created_at)}</span>
                 </div>
                 {article.article_type !== "article" ? (
                   article.file_url && (
-                    <div className="flex items-center text-sm text-gray-500">
+                    <div className="flex items-center text-sm text-muted-foreground">
                       <FileText className="h-4 w-4 ml-2" />
                       <span>
                         {article.file_type?.toUpperCase()} - {article.file_size_mb} ميجابايت
@@ -312,11 +309,11 @@ export default function ArticlesView({ articles, lecturers, tracks, selectedCate
 
       {filteredArticles.length === 0 && (
         <div className="text-center py-12">
-          <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2">
+          <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-lg font-medium text-foreground mb-2">
             لا توجد محتويات في مجلة المرتجز
           </h3>
-          <p className="text-gray-500">
+          <p className="text-muted-foreground">
             لم يتم العثور على مقالات أو تفريغات تطابق معايير البحث
           </p>
         </div>

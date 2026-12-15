@@ -9,6 +9,7 @@ import { TelegramFolderTabs } from "@/components/ui/tabs"
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog"
 import { AppleCardMotion } from "@/components/ui/motion"
 import { Plus, Search, BookOpen, User, Eye, Edit, Trash2, Globe, EyeOff } from "lucide-react"
+import { TrackBannerHeader } from "@/components/track-header"
 import { COLLECTIONS, deleteParentWithChildren, toggleDocumentField } from "@/lib/firebase/db"
 import { toast } from "sonner"
 
@@ -83,18 +84,19 @@ export default function CoursesListView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-3xl font-bold">دورات زاد الركب</h1>
-          <p className="text-muted-foreground mt-1">إدارة الدورات المرئية والصوتية والمحاضرات</p>
-        </div>
-        <Link href="/dashboard/zad-alrakb/add">
-          <Button>
-            <Plus className="h-4 w-4 ml-1" />
-            إضافة دورة جديدة
-          </Button>
-        </Link>
-      </div>
+      <TrackBannerHeader
+        trackSlug="zad-alrakb"
+        title="دورات زاد الركب"
+        subtitle="إدارة الدورات المرئية والصوتية والمحاضرات"
+        actions={
+          <Link href="/dashboard/zad-alrakb/add">
+            <Button className="bg-white text-slate-900 hover:bg-white/90">
+              <Plus className="h-4 w-4 ml-1" />
+              إضافة دورة جديدة
+            </Button>
+          </Link>
+        }
+      />
 
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
         <div className="relative flex-1 max-w-md">

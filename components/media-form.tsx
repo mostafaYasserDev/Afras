@@ -151,7 +151,7 @@ export default function MediaForm({ mediaItem, mode }: MediaFormProps) {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-foreground">{mode === "add" ? "إضافة ملف جديد" : "تعديل الملف"}</h1>
-          <p className="text-gray-600 mt-1">{mode === "add" ? "إضافة ملف إعلامي جديد للمكتبة" : "تحديث معلومات الملف"}</p>
+          <p className="text-muted-foreground mt-1">{mode === "add" ? "إضافة ملف إعلامي جديد للمكتبة" : "تحديث معلومات الملف"}</p>
         </div>
         <Link href="/dashboard/media">
           <Button variant="outline">
@@ -296,14 +296,14 @@ export default function MediaForm({ mediaItem, mode }: MediaFormProps) {
                   {(() => {
                     const t = selectedTypes[0] || "document"
                     const IconComp = (ALL_TYPES.find((x) => x.value === t) || ALL_TYPES[3]).Icon
-                    return <IconComp className="h-8 w-8 text-gray-500" />
+                    return <IconComp className="h-8 w-8 text-muted-foreground" />
                   })()}
                   <div>
                     <h3 className="font-semibold text-foreground">{formData.title || "عنوان الملف"}</h3>
-                    <p className="text-sm text-gray-600">{selectedTypes.length > 0 ? "أنواع متعددة" : "نوع واحد"}</p>
+                    <p className="text-sm text-muted-foreground">{selectedTypes.length > 0 ? "أنواع متعددة" : "نوع واحد"}</p>
                   </div>
                 </div>
-                {formData.description && <p className="text-sm text-gray-600 line-clamp-3">{formData.description}</p>}
+                {formData.description && <p className="text-sm text-muted-foreground line-clamp-3">{formData.description}</p>}
               </CardContent>
             </Card>
 

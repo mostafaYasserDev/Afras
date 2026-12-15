@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Plus, Search, BookOpen, Clock, Users, Edit, Trash2, Play, Headphones, FileText } from "lucide-react"
+import { TrackBannerHeader } from "@/components/track-header"
 import Link from "next/link"
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog"
 import { COLLECTIONS, deleteParentWithChildren } from "@/lib/firebase/db"
@@ -82,33 +83,29 @@ export default function DiplomasView({ courses, lecturers, onDeleted }: Diplomas
 
   const getLevelLabel = (_level: string) => ""
 
-  const getLevelColor = (_level: string) => "bg-gray-100 text-gray-800"
+  const getLevelColor = (_level: string) => "bg-secondary text-foreground"
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-4xl font-bold text-foreground">
-            الدبلومات الخاصة
-          </h1>
-          <p className="text-lg text-gray-600 mt-1">
-            إدارة الدبلومات المتخصصة في مجالات مختلفة
-          </p>
-        </div>
-        <Link href="/dashboard/diplomas/add">
-          <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">
-            <Plus className="h-4 w-4 ml-2" />
-            إضافة دبلومة جديدة
-          </Button>
-        </Link>
-      </div>
+      <TrackBannerHeader
+        trackSlug="diplomas"
+        title="الدبلومات الخاصة"
+        subtitle="إدارة البرامج المتخصصة ومحاضرات الدبلومات"
+        actions={
+          <Link href="/dashboard/diplomas/add">
+            <Button className="bg-white text-slate-900 hover:bg-white/90">
+              <Plus className="h-4 w-4 ml-1" />
+              إضافة دبلومة جديدة
+            </Button>
+          </Link>
+        }
+      />
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-4">
         <div className="flex-1">
           <div className="relative">
-            <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+            <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
             <Input
               placeholder="البحث في الدبلومات..."
               value={searchTerm}
@@ -168,14 +165,14 @@ export default function DiplomasView({ courses, lecturers, onDeleted }: Diplomas
               </div>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-gray-600 line-clamp-3 mb-4">
+              <p className="text-sm text-muted-foreground line-clamp-3 mb-4">
                 {course.description}
               </p>
 
               {/* Course Meta */}
               <div className="space-y-2 mb-4">
                 {course.lecturers?.name && (
-                  <div className="flex items-center text-sm text-gray-500">
+                  <div className="flex items-center text-sm text-muted-foreground">
                     <Users className="h-4 w-4 ml-2" />
                     <span>{course.lecturers.name}</span>
                   </div>
@@ -184,7 +181,7 @@ export default function DiplomasView({ courses, lecturers, onDeleted }: Diplomas
                 {/* لا نعرض مدة للدبلومة */}
 
                 {(course as any).requirements && (
-                  <div className="flex items-center text-sm text-gray-500">
+                  <div className="flex items-center text-sm text-muted-foreground">
                     <span>
                       المتطلبات: {(course as any).requirements}
                     </span>
@@ -223,11 +220,11 @@ export default function DiplomasView({ courses, lecturers, onDeleted }: Diplomas
 
       {filteredCourses.length === 0 && (
         <div className="text-center py-12">
-          <BookOpen className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2">
+          <BookOpen className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-lg font-medium text-foreground mb-2">
             لا توجد دبلومات خاصة
           </h3>
-          <p className="text-gray-500">
+          <p className="text-muted-foreground">
             لم يتم العثور على دبلومات تطابق معايير البحث
           </p>
         </div>

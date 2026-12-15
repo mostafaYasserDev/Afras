@@ -120,7 +120,7 @@ export default function DialogueForm({ session, mode, tracks = [], lecturers = [
               : (mode === "add" ? "إضافة جلسة حوارية جديدة" : "تعديل الجلسة الحوارية")
             }
           </h1>
-          <p className="text-gray-600 mt-1">
+          <p className="text-muted-foreground mt-1">
             {isAjdalMeeting 
               ? (mode === "add" ? "إنشاء لقاء صوتي أو مرئي جديد مع تفريغ" : "تحديث معلومات لقاء الأجدل")
               : (mode === "add" ? "إنشاء جلسة حوارية جديدة" : "تحديث معلومات الجلسة الحوارية")
@@ -325,14 +325,14 @@ export default function DialogueForm({ session, mode, tracks = [], lecturers = [
                     {formData.title || (isAjdalMeeting ? "عنوان اللقاء" : "عنوان الجلسة")}
                   </h3>
                   {formData.description && (
-                    <p className="text-sm text-gray-600 mt-1 line-clamp-3">
+                    <p className="text-sm text-muted-foreground mt-1 line-clamp-3">
                       {formData.description}
                     </p>
                   )}
                 </div>
 
                 {formData.meeting_date && (
-                  <div className="flex items-center text-sm text-gray-500">
+                  <div className="flex items-center text-sm text-muted-foreground">
                     <Calendar className="h-4 w-4 ml-2" />
                     <span>
                       {new Date(formData.meeting_date).toLocaleDateString("ar-SA")}
@@ -341,13 +341,13 @@ export default function DialogueForm({ session, mode, tracks = [], lecturers = [
                 )}
 
                 {formData.location && (
-                  <div className="text-sm text-gray-500">
+                  <div className="text-sm text-muted-foreground">
                     <span>📍 {formData.location}</span>
                   </div>
                 )}
 
                 {isAjdalMeeting && formData.lecturer_id && (
-                  <div className="text-sm text-gray-500">
+                  <div className="text-sm text-muted-foreground">
                     <span>
                       👤 المحاضر: {lecturers.find(l => l.id === formData.lecturer_id)?.name}
                     </span>
@@ -355,7 +355,7 @@ export default function DialogueForm({ session, mode, tracks = [], lecturers = [
                 )}
 
                 {!isAjdalMeeting && formData.moderator && (
-                  <div className="text-sm text-gray-500">
+                  <div className="text-sm text-muted-foreground">
                     <span>👤 المشرف: {formData.moderator}</span>
                   </div>
                 )}

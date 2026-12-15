@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Plus, Search, MessageSquare, Calendar, MapPin, Users, Edit, Trash2, FileText } from "lucide-react"
+import { TrackBannerHeader } from "@/components/track-header"
 import Link from "next/link"
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog"
 import { COLLECTIONS, deleteDocument } from "@/lib/firebase/db"
@@ -63,7 +64,7 @@ export default function DialogueSessionsView({ sessions, tracks, selectedStatus,
 
   const getStatusLabel = (published: boolean) => (published ? "منشور" : "مسودة")
 
-  const getStatusColor = (published: boolean) => (published ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800")
+  const getStatusColor = (published: boolean) => (published ? "bg-green-100 text-green-800" : "bg-secondary text-foreground")
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return
@@ -99,29 +100,25 @@ export default function DialogueSessionsView({ sessions, tracks, selectedStatus,
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-4xl font-bold text-foreground">
-            لقاءات الأجدل
-          </h1>
-          <p className="text-lg text-gray-600 mt-1">
-            إدارة اللقاءات الصوتية والمرئية مع التفريغات
-          </p>
-        </div>
-        <Link href="/dashboard/ajdal/add">
-          <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">
-            <Plus className="h-4 w-4 ml-2" />
-            إضافة لقاء جديد
-          </Button>
-        </Link>
-      </div>
+      <TrackBannerHeader
+        trackSlug="ajdal"
+        title="لقاءات الأجدل"
+        subtitle="إدارة اللقاءات الصوتية والمرئية مع التفريغات"
+        actions={
+          <Link href="/dashboard/ajdal/add">
+            <Button className="bg-white text-slate-900 hover:bg-white/90">
+              <Plus className="h-4 w-4 ml-1" />
+              إضافة لقاء جديد
+            </Button>
+          </Link>
+        }
+      />
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-4">
         <div className="flex-1">
           <div className="relative">
-            <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+            <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
             <Input
               placeholder="البحث في لقاءات الأجدل..."
               value={searchTerm}
@@ -165,36 +162,36 @@ export default function DialogueSessionsView({ sessions, tracks, selectedStatus,
               </div>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-gray-600 line-clamp-3 mb-4">{session.description}</p>
+              <p className="text-sm text-muted-foreground line-clamp-3 mb-4">{session.description}</p>
 
               {/* Session Details */}
               <div className="space-y-2 mb-4">
                 {session.lecturers?.name && (
-                  <div className="flex items-center text-sm text-gray-500">
+                  <div className="flex items-center text-sm text-muted-foreground">
                     <Users className="h-4 w-4 ml-2" />
                     <span>المحاضر: {session.lecturers.name}</span>
                   </div>
                 )}
                 {session.moderator && !session.lecturers?.name && (
-                  <div className="flex items-center text-sm text-gray-500">
+                  <div className="flex items-center text-sm text-muted-foreground">
                     <Users className="h-4 w-4 ml-2" />
                     <span>المشرف: {session.moderator}</span>
                   </div>
                 )}
                 {session.location && (
-                  <div className="flex items-center text-sm text-gray-500">
+                  <div className="flex items-center text-sm text-muted-foreground">
                     <MapPin className="h-4 w-4 ml-2" />
                     <span>{session.location}</span>
                   </div>
                 )}
                 {session.meeting_date && (
-                  <div className="flex items-center text-sm text-gray-500">
+                  <div className="flex items-center text-sm text-muted-foreground">
                     <Calendar className="h-4 w-4 ml-2" />
                     <span>{formatDate(session.meeting_date)}</span>
                   </div>
                 )}
                 {session.transcript && (
-                  <div className="flex items-center text-sm text-gray-500">
+                  <div className="flex items-center text-sm text-muted-foreground">
                     <FileText className="h-4 w-4 ml-2" />
                     <span>يوجد تفريغ</span>
                   </div>
@@ -227,9 +224,9 @@ export default function DialogueSessionsView({ sessions, tracks, selectedStatus,
 
       {filteredSessions.length === 0 && (
         <div className="text-center py-12">
-          <MessageSquare className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2">لا توجد لقاءات أجدل</h3>
-          <p className="text-gray-500">لم يتم العثور على لقاءات أجدل تطابق معايير البحث</p>
+          <MessageSquare className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-lg font-medium text-foreground mb-2">لا توجد لقاءات أجدل</h3>
+          <p className="text-muted-foreground">لم يتم العثور على لقاءات أجدل تطابق معايير البحث</p>
         </div>
       )}
       <ConfirmDeleteDialog

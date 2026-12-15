@@ -113,7 +113,7 @@ export default function LecturerForm({ lecturer, mode }: LecturerFormProps) {
           <h1 className="text-3xl font-bold text-foreground">
             {mode === "add" ? "إضافة محاضر جديد" : "تعديل بيانات المحاضر"}
           </h1>
-          <p className="text-gray-600 mt-1">
+          <p className="text-muted-foreground mt-1">
             {mode === "add" ? "إضافة محاضر جديد للنظام" : "تحديث معلومات المحاضر"}
           </p>
         </div>
@@ -244,11 +244,11 @@ export default function LecturerForm({ lecturer, mode }: LecturerFormProps) {
                   </Avatar>
                   <div>
                     <h3 className="font-semibold text-foreground">{formData.name || "اسم المحاضر"}</h3>
-                    <p className="text-sm text-gray-600">{formData.specialization || "التخصص"}</p>
+                    <p className="text-sm text-muted-foreground">{formData.specialization || "التخصص"}</p>
                   </div>
                 </div>
                 {formData.bio && (
-                  <p className="text-sm text-gray-600 line-clamp-3">{formData.bio}</p>
+                  <p className="text-sm text-muted-foreground line-clamp-3">{formData.bio}</p>
                 )}
               </CardContent>
             </Card>

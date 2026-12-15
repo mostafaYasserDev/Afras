@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Plus, Search, BookOpen, Calendar, MapPin, Users, Edit, Trash2, Play, Headphones, FileText } from "lucide-react"
+import { TrackBannerHeader } from "@/components/track-header"
 import Link from "next/link"
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog"
 import { COLLECTIONS, deleteDocument } from "@/lib/firebase/db"
@@ -113,29 +114,25 @@ export default function FatehContentView({ content, lecturers, selectedType, sel
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-4xl font-bold text-foreground">
-            مسار فاتح
-          </h1>
-          <p className="text-lg text-gray-600 mt-1">
-            إدارة اللقاءات والسلاسل القصصية مع التصنيفات
-          </p>
-        </div>
-        <Link href="/dashboard/fateh/add">
-          <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">
-            <Plus className="h-4 w-4 ml-2" />
-            إضافة محتوى جديد
-          </Button>
-        </Link>
-      </div>
+      <TrackBannerHeader
+        trackSlug="fateh"
+        title="مسار فاتح"
+        subtitle="إدارة اللقاءات والسلاسل القصصية مع التصنيفات"
+        actions={
+          <Link href="/dashboard/fateh/add">
+            <Button className="bg-white text-slate-900 hover:bg-white/90">
+              <Plus className="h-4 w-4 ml-1" />
+              إضافة محتوى جديد
+            </Button>
+          </Link>
+        }
+      />
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-4">
         <div className="flex-1">
           <div className="relative">
-            <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+            <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
             <Input
               placeholder="البحث في محتوى فاتح..."
               value={searchTerm}
@@ -209,13 +206,13 @@ export default function FatehContentView({ content, lecturers, selectedType, sel
               </div>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-gray-600 line-clamp-3 mb-4">
+              <p className="text-sm text-muted-foreground line-clamp-3 mb-4">
                 {item.description}
               </p>
 
               {/* Content Meta */}
               <div className="space-y-2 mb-4">
-                <div className="flex items-center text-sm text-gray-500">
+                <div className="flex items-center text-sm text-muted-foreground">
                   {getContentTypeIcon(item.content_type)}
                   <span className="ml-2">
                     {item.category}
@@ -223,21 +220,21 @@ export default function FatehContentView({ content, lecturers, selectedType, sel
                 </div>
                 
                 {item.lecturers?.name && (
-                  <div className="flex items-center text-sm text-gray-500">
+                  <div className="flex items-center text-sm text-muted-foreground">
                     <Users className="h-4 w-4 ml-2" />
                     <span>{item.lecturers.name}</span>
                   </div>
                 )}
 
                 {item.meeting_date && (
-                  <div className="flex items-center text-sm text-gray-500">
+                  <div className="flex items-center text-sm text-muted-foreground">
                     <Calendar className="h-4 w-4 ml-2" />
                     <span>{formatDate(item.meeting_date)}</span>
                   </div>
                 )}
 
                 {item.location && (
-                  <div className="flex items-center text-sm text-gray-500">
+                  <div className="flex items-center text-sm text-muted-foreground">
                     <MapPin className="h-4 w-4 ml-2" />
                     <span>{item.location}</span>
                   </div>
@@ -246,7 +243,7 @@ export default function FatehContentView({ content, lecturers, selectedType, sel
                 {/* Series hint via category only */}
 
                 {/* Media indicators */}
-                <div className="flex items-center gap-2 text-sm text-gray-500">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   {item.video_url && (
                     <div className="flex items-center">
                       <Play className="h-4 w-4 ml-1" />
@@ -299,11 +296,11 @@ export default function FatehContentView({ content, lecturers, selectedType, sel
 
       {filteredContent.length === 0 && (
         <div className="text-center py-12">
-          <BookOpen className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2">
+          <BookOpen className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-lg font-medium text-foreground mb-2">
             لا يوجد محتوى في مسار فاتح
           </h3>
-          <p className="text-gray-500">
+          <p className="text-muted-foreground">
             لم يتم العثور على محتوى تطابق معايير البحث
           </p>
         </div>

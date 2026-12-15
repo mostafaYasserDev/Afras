@@ -113,7 +113,7 @@ export default function LectureForm({
           <h1 className="text-3xl font-bold text-foreground">
             {mode === "add" ? "إضافة محاضرة جديدة" : "تعديل المحاضرة"}
           </h1>
-          <p className="text-gray-600 mt-1">
+          <p className="text-muted-foreground mt-1">
             {course.title}
           </p>
         </div>
