@@ -13,7 +13,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { ArrowRight, Save, Loader2, BookOpen, FileText, Upload } from "lucide-react"
 import Link from "next/link"
-import { supabase } from "@/lib/supabase/client"
+import { COLLECTIONS, compressImageToDataUrl, createDocument, updateDocument } from "@/lib/firebase/db"
 
 interface Lecturer {
   id?: string
@@ -48,22 +48,11 @@ export default function LecturerForm({ lecturer, mode }: LecturerFormProps) {
   const handleImageUpload = async (file: File) => {
     try {
       setUploading(true)
-      const fileExt = file.name.split(".").pop()
-      const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${fileExt}`
-      const filePath = `lecturers/${fileName}`
-
-      const { error: uploadError } = await supabase.storage.from("public-assets").upload(filePath, file, {
-        cacheControl: "3600",
-        upsert: false,
-      })
-      if (uploadError) throw uploadError
-
-      const { data: urlData } = supabase.storage.from("public-assets").getPublicUrl(filePath)
-      const publicUrl = urlData.publicUrl
-      setFormData((prev) => ({ ...prev, photo_url: publicUrl }))
+      const dataUrl = await compressImageToDataUrl(file, 400, 0.8)
+      setFormData((prev) => ({ ...prev, photo_url: dataUrl }))
     } catch (e) {
       console.error(e)
-      alert("تعذر رفع الصورة، يرجى المحاولة مرة أخرى")
+      alert("تعذر معالجة الصورة، يرجى المحاولة مرة أخرى")
     } finally {
       setUploading(false)
     }
@@ -74,12 +63,20 @@ export default function LecturerForm({ lecturer, mode }: LecturerFormProps) {
     setLoading(true)
 
     try {
+      const payload = {
+        name: formData.name,
+        bio: formData.bio,
+        photo_url: formData.photo_url || "",
+        email: formData.email,
+        phone: formData.phone,
+        specialization: formData.specialization,
+        is_active: true,
+      }
+
       if (mode === "add") {
-        const { error } = await supabase.from("lecturers").insert([{ ...formData }])
-        if (error) throw error
-      } else {
-        const { error } = await supabase.from("lecturers").update({ ...formData }).eq("id", lecturer?.id)
-        if (error) throw error
+        await createDocument(COLLECTIONS.LECTURERS, payload)
+      } else if (lecturer?.id) {
+        await updateDocument(COLLECTIONS.LECTURERS, lecturer.id, payload)
       }
 
       router.push("/dashboard/lecturers")

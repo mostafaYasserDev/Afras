@@ -4,10 +4,11 @@ import type React from "react"
 
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { BookOpen, Users, FileText, MessageSquare, ImageIcon, LogOut, Menu, X, Home } from "lucide-react"
-import { signOut } from "@/lib/actions"
+import { BookOpen, Users, FileText, MessageSquare, ImageIcon, LogOut, Menu, X, Home, ShieldCheck } from "lucide-react"
+import { useAuth } from "@/components/auth-provider"
+import AuthGuard from "@/components/auth-guard"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { Logo } from "@/components/ui/logo"
 import { TrackLogo } from "@/components/ui/track-logo"
 
@@ -25,6 +26,7 @@ const navigationItems = [
   { href: "/dashboard", icon: Home, label: "الرئيسية" },
   { href: "/dashboard/lecturers", icon: Users, label: "المحاضرين" },
   { href: "/dashboard/media", icon: ImageIcon, label: "المكتبة الإعلامية" },
+  { href: "/dashboard/admins", icon: ShieldCheck, label: "إدارة المشرفين" },
 ]
 
 interface DashboardLayoutProps {
@@ -34,9 +36,17 @@ interface DashboardLayoutProps {
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const pathname = usePathname()
+  const router = useRouter()
+  const { signOut } = useAuth()
+
+  const handleSignOut = async () => {
+    await signOut()
+    router.replace("/auth/login")
+  }
 
   return (
-    <div className="min-h-screen bg-[#f1f1f1] flex">
+    <AuthGuard>
+      <div className="min-h-screen bg-[#f1f1f1] flex">
       {/* Sidebar */}
       <div
         className={`fixed inset-y-0 right-0 z-50 w-80 bg-[#111812] transform ${sidebarOpen ? "translate-x-0" : "translate-x-full"} transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0`}
@@ -145,17 +155,16 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
         {/* Logout Button */}
         <div className="absolute bottom-0 left-0 right-0 p-4">
-          <form action={signOut}>
-            <Button
-              type="submit"
-              variant="ghost"
-              className="w-full text-gray-300 hover:bg-gray-700 hover:text-white"
-              style={{ fontFamily: 'Zain, sans-serif' }}
-            >
-              <LogOut className="h-5 w-5 ml-2" />
-              تسجيل الخروج
-            </Button>
-          </form>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={handleSignOut}
+            className="w-full text-gray-300 hover:bg-gray-700 hover:text-white"
+            style={{ fontFamily: 'Zain, sans-serif' }}
+          >
+            <LogOut className="h-5 w-5 ml-2" />
+            تسجيل الخروج
+          </Button>
         </div>
       </div>
 
@@ -182,5 +191,6 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         </main>
       </div>
     </div>
+    </AuthGuard>
   )
 }

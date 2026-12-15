@@ -1,38 +1,52 @@
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/server"
-import { redirect } from "next/navigation"
+"use client"
+
+import { useEffect, useState } from "react"
 import DashboardLayout from "@/components/dashboard-layout"
 import DialogueSessionsView from "@/components/dialogue-sessions-view"
+import { COLLECTIONS, listDocuments } from "@/lib/firebase/db"
+import { Loader2 } from "lucide-react"
 
-export default async function AjdalPage() {
-  if (!isSupabaseConfigured) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <h1 className="text-2xl font-bold mb-4 text-foreground">يرجى ربط Supabase للبدء</h1>
-      </div>
-    )
-  }
+export default function AjdalPage() {
+  const [sessions, setSessions] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) {
-    redirect("/auth/login")
-  }
-
-  const { data: sessions } = await supabase
-    .from("ajdal_meetings")
-    .select(`*, lecturers:lecturer_id(name)`) 
-    .order("meeting_date", { ascending: false })
-
-  const { data: tracks } = await supabase.from("learning_tracks").select("*").order("sort_order")
+  useEffect(() => {
+    async function load() {
+      try {
+        const [meetings, lecturers] = await Promise.all([
+          listDocuments<any>(COLLECTIONS.AJDAL_MEETINGS, { orderByField: "meeting_date", orderDirection: "desc" }),
+          listDocuments<any>(COLLECTIONS.LECTURERS),
+        ])
+        const lecturerMap = new Map(lecturers.map((l) => [l.id, l]))
+        setSessions(
+          meetings.map((m) => ({
+            ...m,
+            lecturers: m.lecturer_id && lecturerMap.has(m.lecturer_id) ? { name: lecturerMap.get(m.lecturer_id)!.name } : null,
+          }))
+        )
+      } catch (err) {
+        console.error("Failed to fetch ajdal meetings:", err)
+      } finally {
+        setLoading(false)
+      }
+    }
+    load()
+  }, [])
 
   return (
     <DashboardLayout>
-      <DialogueSessionsView sessions={sessions || []} tracks={tracks || []} selectedTrack={"ajdal"} />
+      {loading ? (
+        <div className="flex justify-center py-12">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      ) : (
+        <DialogueSessionsView
+          sessions={sessions}
+          tracks={[]}
+          selectedTrack="ajdal"
+          onDeleted={(id) => setSessions((prev) => prev.filter((s) => s.id !== id))}
+        />
+      )}
     </DashboardLayout>
   )
 }
-
-

@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch"
 import { ArrowRight, Save, Loader2 } from "lucide-react"
 import Link from "next/link"
-import { supabase } from "@/lib/supabase/client"
+import { COLLECTIONS, createDocument, updateDocument } from "@/lib/firebase/db"
 
 interface Lecturer {
   id: string
@@ -67,19 +67,10 @@ export default function DiplomaForm({ lecturers, course, mode }: DiplomaFormProp
         is_featured: formData.is_featured,
       }
 
-      if (mode === "edit" && course) {
-        // Update existing course
-        const { error } = await supabase
-          .from("special_diplomas")
-          .update(courseData)
-          .eq("id", course.id)
-
-        if (error) throw error
+      if (mode === "edit" && course?.id) {
+        await updateDocument(COLLECTIONS.SPECIAL_DIPLOMAS, course.id, courseData)
       } else {
-        // Create new course
-        const { error } = await supabase.from("special_diplomas").insert([courseData])
-
-        if (error) throw error
+        await createDocument(COLLECTIONS.SPECIAL_DIPLOMAS, courseData)
       }
 
       router.push("/dashboard/diplomas")

@@ -1,26 +1,32 @@
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/server"
-import { redirect } from "next/navigation"
-import SignUpForm from "@/components/sign-up-form"
+"use client"
 
-export default async function SignUpPage() {
-  // If Supabase is not configured, show setup message directly
-  if (!isSupabaseConfigured) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <h1 className="text-2xl font-bold mb-4 text-foreground">يرجى ربط Supabase للبدء</h1>
-      </div>
-    )
+import { useEffect } from "react"
+import { useRouter } from "next/navigation"
+import SignUpForm from "@/components/sign-up-form"
+import { useAuth } from "@/components/auth-provider"
+import { FirebaseNotConfiguredNotice } from "@/components/auth-guard"
+import { Loader2 } from "lucide-react"
+
+export default function SignUpPage() {
+  const { user, loading, configured } = useAuth()
+  const router = useRouter()
+
+  useEffect(() => {
+    if (configured && !loading && user) {
+      router.replace("/dashboard")
+    }
+  }, [configured, loading, user, router])
+
+  if (!configured) {
+    return <FirebaseNotConfiguredNotice />
   }
 
-  // Check if user is already logged in
-  const supabase = await createClient()
-  const {
-    data: { session },
-  } = await supabase.auth.getSession()
-
-  // If user is logged in, redirect to dashboard
-  if (session) {
-    redirect("/dashboard")
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    )
   }
 
   return (

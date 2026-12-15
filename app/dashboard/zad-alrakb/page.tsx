@@ -1,51 +1,71 @@
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/server"
-import { redirect } from "next/navigation"
+"use client"
+
+import { Suspense, useEffect, useState } from "react"
+import { useSearchParams } from "next/navigation"
 import DashboardLayout from "@/components/dashboard-layout"
 import CoursesListView from "@/components/courses-list-view"
+import { COLLECTIONS, listDocuments } from "@/lib/firebase/db"
+import { Loader2 } from "lucide-react"
 
-export default async function ZadAlRakbPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ track?: string }>
-}) {
-  if (!isSupabaseConfigured) {
+function ZadAlrakbContent() {
+  const searchParams = useSearchParams()
+  const selectedTrack = searchParams.get("track") || "zad-alrakb"
+  const [courses, setCourses] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    Promise.all([
+      listDocuments<any>(COLLECTIONS.ZAD_COURSES, { orderByField: "created_at", orderDirection: "desc" }),
+      listDocuments<any>(COLLECTIONS.ZAD_LECTURES),
+      listDocuments<any>(COLLECTIONS.LECTURERS),
+    ])
+      .then(([courseDocs, lectureDocs, lecturerDocs]) => {
+        const lecturerMap = new Map(lecturerDocs.map((l) => [l.id, l]))
+        const lecturesByCourse = new Map<string, { id: string }[]>()
+        for (const lec of lectureDocs) {
+          if (!lec.course_id) continue
+          const arr = lecturesByCourse.get(lec.course_id) || []
+          arr.push({ id: lec.id })
+          lecturesByCourse.set(lec.course_id, arr)
+        }
+        setCourses(
+          courseDocs.map((c) => ({
+            ...c,
+            lecturers:
+              c.lecturer_id && lecturerMap.has(c.lecturer_id)
+                ? [{ name: lecturerMap.get(c.lecturer_id)!.name }]
+                : null,
+            lectures: lecturesByCourse.get(c.id) || [],
+          }))
+        )
+      })
+      .catch((err) => console.error("Failed to load zad alrakb courses:", err))
+      .finally(() => setLoading(false))
+  }, [])
+
+  if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <h1 className="text-2xl font-bold mb-4 text-foreground">يرجى ربط Supabase للبدء</h1>
+      <div className="flex justify-center py-12">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     )
   }
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  return <CoursesListView courses={courses} tracks={[]} selectedTrack={selectedTrack} />
+}
 
-  if (!user) {
-    redirect("/auth/login")
-  }
-
-  const { data: courses } = await supabase
-    .from("zad_alrakb_courses")
-    .select(`*, lecturers:lecturer_id (name), zad_alrakb_lectures (id)`) 
-    .order("created_at", { ascending: false })
-
-  const { data: tracks } = await supabase.from("learning_tracks").select("*").order("sort_order")
-
-  const params = await searchParams
-
-  // Normalize lecturers array for view component
-  const normalized = (courses || []).map((c: any) => ({
-    ...c,
-    lectures: c.zad_alrakb_lectures || [],
-    lecturers: c.lecturers ? [c.lecturers] : []
-  }))
-
+export default function ZadAlrakbPage() {
   return (
     <DashboardLayout>
-      <CoursesListView courses={normalized} tracks={tracks || []} selectedTrack={params.track} />
+      <Suspense
+        fallback={
+          <div className="flex justify-center py-12">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          </div>
+        }
+      >
+        <ZadAlrakbContent />
+      </Suspense>
     </DashboardLayout>
   )
 }
-
-

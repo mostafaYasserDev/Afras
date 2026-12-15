@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch"
 import { ArrowRight, Save, Loader2 } from "lucide-react"
 import Link from "next/link"
-import { supabase } from "@/lib/supabase/client"
+import { COLLECTIONS, createDocument, updateDocument } from "@/lib/firebase/db"
 
 interface Lecturer {
   id: string
@@ -74,19 +74,14 @@ export default function FatehContentForm({ lecturers, content, mode }: FatehCont
     setIsLoading(true)
 
     try {
-      if (mode === "edit" && content) {
-        // Update existing content
-        const { error } = await supabase
-          .from("fateh_content")
-          .update(formData)
-          .eq("id", content.id)
-
-        if (error) throw error
+      const payload = {
+        ...formData,
+        story_series_order: formData.story_series_order ?? 0,
+      }
+      if (mode === "edit" && content?.id) {
+        await updateDocument(COLLECTIONS.FATEH_CONTENT, content.id, payload)
       } else {
-        // Create new content
-        const { error } = await supabase.from("fateh_content").insert([formData])
-
-        if (error) throw error
+        await createDocument(COLLECTIONS.FATEH_CONTENT, payload)
       }
 
       router.push("/dashboard/fateh")

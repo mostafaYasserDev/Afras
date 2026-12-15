@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Plus, Search, BookOpen, Calendar, MapPin, Users, Edit, Trash2, Play, Headphones, FileText } from "lucide-react"
 import Link from "next/link"
-import { supabase } from "@/lib/supabase/client"
+import { COLLECTIONS, deleteDocument } from "@/lib/firebase/db"
 
 interface FatehContent {
   id: string
@@ -41,9 +41,10 @@ interface FatehContentViewProps {
   selectedType?: string
   selectedCategory?: string
   selectedLecturer?: string
+  onDeleted?: (id: string) => void
 }
 
-export default function FatehContentView({ content, lecturers, selectedType, selectedCategory, selectedLecturer }: FatehContentViewProps) {
+export default function FatehContentView({ content, lecturers, selectedType, selectedCategory, selectedLecturer, onDeleted }: FatehContentViewProps) {
   const [searchTerm, setSearchTerm] = useState("")
   // Type is fixed to meetings; no type filter
   const [filterCategory, setFilterCategory] = useState(selectedCategory || "all")
@@ -74,12 +75,12 @@ export default function FatehContentView({ content, lecturers, selectedType, sel
     if (!confirm("هل أنت متأكد من حذف هذا المحتوى؟")) return
 
     try {
-      const { error } = await supabase.from("fateh_content").delete().eq("id", id)
-
-      if (error) throw error
-
-      // Refresh the page
-      window.location.reload()
+      await deleteDocument(COLLECTIONS.FATEH_CONTENT, id)
+      if (onDeleted) {
+        onDeleted(id)
+      } else {
+        window.location.reload()
+      }
     } catch (error) {
       console.error("Error deleting content:", error)
       alert("حدث خطأ أثناء حذف المحتوى")
@@ -104,7 +105,7 @@ export default function FatehContentView({ content, lecturers, selectedType, sel
 
   // removed duration usage per requirements
 
-  const getContentTypeIcon = () => <BookOpen className="h-4 w-4" />
+  const getContentTypeIcon = (_type?: string) => <BookOpen className="h-4 w-4" />
 
   return (
     <div className="space-y-6">
@@ -266,14 +267,14 @@ export default function FatehContentView({ content, lecturers, selectedType, sel
 
               {/* Actions */}
               <div className="flex items-center justify-between">
-                <Link href={`/dashboard/fateh/${item.id}`}>
+                <Link href={`/dashboard/fateh/detail?id=${item.id}`}>
                   <Button variant="outline" size="sm" style={{ fontFamily: 'Zain, sans-serif' }}>
                     {getContentTypeIcon()}
                     <span className="ml-2">عرض التفاصيل</span>
                   </Button>
                 </Link>
                 <div className="flex space-x-2 space-x-reverse">
-                  <Link href={`/dashboard/fateh/${item.id}/edit`}>
+                  <Link href={`/dashboard/fateh/edit?id=${item.id}`}>
                     <Button variant="ghost" size="sm">
                       <Edit className="h-4 w-4" />
                     </Button>

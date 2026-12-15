@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch"
 import { ArrowRight, Save, Loader2, BookOpen } from "lucide-react"
 import Link from "next/link"
-import { supabase } from "@/lib/supabase/client"
+import { COLLECTIONS, createDocument, updateDocument } from "@/lib/firebase/db"
 import { TrackLogo } from "@/components/ui/track-logo"
 
 interface Track {
@@ -57,18 +57,9 @@ export default function CourseForm({ tracks, course, courseLecturerIds = [] }: C
       }
 
       if (course) {
-        // Update existing course
-        const { error } = await supabase
-          .from("zad_alrakb_courses")
-          .update(courseData)
-          .eq("id", course.id)
-
-        if (error) throw error
+        await updateDocument(COLLECTIONS.ZAD_COURSES, course.id, courseData)
       } else {
-        // Create new course
-        const { data, error } = await supabase.from("zad_alrakb_courses").insert([courseData]).select("id").single()
-
-        if (error) throw error
+        await createDocument(COLLECTIONS.ZAD_COURSES, courseData)
       }
 
       router.push("/dashboard/zad-alrakb")
@@ -149,7 +140,7 @@ export default function CourseForm({ tracks, course, courseLecturerIds = [] }: C
             {/* Submit Button */}
             <div className="flex justify-end space-x-2 space-x-reverse">
               {course && (
-                <Link href={`/dashboard/zad-alrakb/${course.id}/lectures`}>
+                <Link href={`/dashboard/zad-alrakb/lectures?courseId=${course.id}`}>
                   <Button variant="outline" className="bg-white hover:bg-gray-50" style={{ fontFamily: 'Zain, sans-serif' }}>
                     <BookOpen className="h-4 w-4 ml-2" />
                     إدارة المحاضرات

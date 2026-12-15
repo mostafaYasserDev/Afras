@@ -13,7 +13,7 @@ import { Switch } from "@/components/ui/switch"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ArrowRight, Save, Loader2 } from "lucide-react"
 import Link from "next/link"
-import { supabase } from "@/lib/supabase/client"
+import { COLLECTIONS, createDocument, updateDocument } from "@/lib/firebase/db"
 
 interface Course {
   id: string
@@ -39,11 +39,23 @@ interface LectureFormProps {
   lecture?: Lecture
   mode: "add" | "edit"
   lecturers?: { id: string; name: string }[]
+  collectionName?: string
+  parentField?: "course_id" | "diploma_id"
+  returnHref?: string
 }
 
-export default function LectureForm({ course, lecture, mode, lecturers = [] }: LectureFormProps) {
+export default function LectureForm({
+  course,
+  lecture,
+  mode,
+  lecturers = [],
+  collectionName = COLLECTIONS.ZAD_LECTURES,
+  parentField = "course_id",
+  returnHref,
+}: LectureFormProps) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
+  const targetReturnHref = returnHref || `/dashboard/zad-alrakb/lectures?courseId=${course.id}`
   const [formData, setFormData] = useState({
     title: lecture?.title || "",
     description: lecture?.description || "",
@@ -62,10 +74,10 @@ export default function LectureForm({ course, lecture, mode, lecturers = [] }: L
     setIsLoading(true)
 
     try {
-      const lectureData = {
+      const lectureData: Record<string, unknown> = {
         title: formData.title,
         description: formData.description,
-        course_id: course.id,
+        [parentField]: course.id,
         order_number: formData.order_number || 0,
         duration_minutes: formData.duration_minutes || 0,
         video_url: formData.video_url || null,
@@ -75,22 +87,13 @@ export default function LectureForm({ course, lecture, mode, lecturers = [] }: L
         is_published: !!formData.is_published,
       }
 
-      if (mode === "edit" && lecture) {
-        // Update existing lecture
-        const { error } = await supabase
-          .from("zad_alrakb_lectures")
-          .update(lectureData)
-          .eq("id", lecture.id)
-
-        if (error) throw error
+      if (mode === "edit" && lecture?.id) {
+        await updateDocument(collectionName, lecture.id, lectureData)
       } else {
-        // Create new lecture
-        const { error } = await supabase.from("zad_alrakb_lectures").insert([lectureData])
-
-        if (error) throw error
+        await createDocument(collectionName, lectureData)
       }
 
-      router.push(`/dashboard/zad-alrakb/${course.id}/lectures`)
+      router.push(targetReturnHref)
     } catch (error) {
       console.error("Error saving lecture:", error)
       alert("حدث خطأ أثناء حفظ المحاضرة")
@@ -111,7 +114,7 @@ export default function LectureForm({ course, lecture, mode, lecturers = [] }: L
             {course.title}
           </p>
         </div>
-        <Link href={`/dashboard/zad-alrakb/${course.id}/lectures`}>
+        <Link href={targetReturnHref}>
           <Button variant="outline" style={{ fontFamily: 'Zain, sans-serif' }}>
             <ArrowRight className="h-4 w-4 ml-2" />
             العودة للمحاضرات

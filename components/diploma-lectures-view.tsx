@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Plus, Search, Edit, Trash2, Play, Headphones, BookOpen } from "lucide-react"
 import Link from "next/link"
-import { supabase } from "@/lib/supabase/client"
+import { COLLECTIONS, deleteDocument } from "@/lib/firebase/db"
 
 interface DiplomaLecturesViewProps {
   diploma: { id: string; title: string }
@@ -22,9 +22,10 @@ interface DiplomaLecturesViewProps {
     order_number?: number
     is_published: boolean
   }>
+  onDeleted?: (id: string) => void
 }
 
-export default function DiplomaLecturesView({ diploma, lectures }: DiplomaLecturesViewProps) {
+export default function DiplomaLecturesView({ diploma, lectures, onDeleted }: DiplomaLecturesViewProps) {
   const [searchTerm, setSearchTerm] = useState("")
   const [filterStatus, setFilterStatus] = useState("all")
 
@@ -42,9 +43,12 @@ export default function DiplomaLecturesView({ diploma, lectures }: DiplomaLectur
     if (!confirm("هل أنت متأكد من حذف هذه المحاضرة؟")) return
 
     try {
-      const { error } = await supabase.from("special_diploma_lectures").delete().eq("id", id)
-      if (error) throw error
-      window.location.reload()
+      await deleteDocument(COLLECTIONS.SPECIAL_DIPLOMA_LECTURES, id)
+      if (onDeleted) {
+        onDeleted(id)
+      } else {
+        window.location.reload()
+      }
     } catch (error) {
       console.error("Error deleting diploma lecture:", error)
       alert("حدث خطأ أثناء حذف المحاضرة")
@@ -55,7 +59,7 @@ export default function DiplomaLecturesView({ diploma, lectures }: DiplomaLectur
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold text-[#111812]" style={{ fontFamily: 'Zain, sans-serif' }}>محاضرات الدبلومة</h2>
-        <Link href={`/dashboard/diplomas/${diploma.id}/lectures/add`}>
+        <Link href={`/dashboard/diplomas/lectures/add?diplomaId=${diploma.id}`}>
           <Button className="bg-[#111812] hover:bg-[#111812]/90" style={{ fontFamily: 'Zain, sans-serif' }}>
             <Plus className="h-4 w-4 ml-2" />
             إضافة محاضرة
@@ -130,7 +134,7 @@ export default function DiplomaLecturesView({ diploma, lectures }: DiplomaLectur
                   </div>
                 </div>
                 <div className="flex items-center space-x-2 space-x-reverse">
-                  <Link href={`/dashboard/diplomas/${diploma.id}/lectures/${lecture.id}/edit`}>
+                  <Link href={`/dashboard/diplomas/lectures/edit?diplomaId=${diploma.id}&lectureId=${lecture.id}`}>
                     <Button variant="outline" size="sm" style={{ fontFamily: 'Zain, sans-serif' }}>
                       <Edit className="h-4 w-4 ml-1" /> تعديل
                     </Button>

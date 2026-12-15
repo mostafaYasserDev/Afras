@@ -1,34 +1,31 @@
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/server"
-import { redirect } from "next/navigation"
+"use client"
+
+import { useEffect, useState } from "react"
 import DashboardLayout from "@/components/dashboard-layout"
 import DialogueForm from "@/components/dialogue-form"
+import { COLLECTIONS, listDocuments } from "@/lib/firebase/db"
+import { Loader2 } from "lucide-react"
 
-export default async function AjdalAddPage() {
-  if (!isSupabaseConfigured) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <h1 className="text-2xl font-bold mb-4 text-foreground">يرجى ربط Supabase للبدء</h1>
-      </div>
-    )
-  }
+export default function AddAjdalMeetingPage() {
+  const [lecturers, setLecturers] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) {
-    redirect("/auth/login")
-  }
-
-  const { data: lecturers } = await supabase.from("lecturers").select("id, name").eq("is_active", true).order("name")
-  const { data: tracks } = await supabase.from("learning_tracks").select("*").order("sort_order")
+  useEffect(() => {
+    listDocuments<any>(COLLECTIONS.LECTURERS, { whereField: "is_active", whereValue: true })
+      .then((docs) => setLecturers(docs.sort((a, b) => (a.name || "").localeCompare(b.name || ""))))
+      .catch((err) => console.error("Failed to load lecturers:", err))
+      .finally(() => setLoading(false))
+  }, [])
 
   return (
     <DashboardLayout>
-      <DialogueForm mode="add" lecturers={lecturers || []} tracks={tracks || []} sessionType="ajdal" />
+      {loading ? (
+        <div className="flex justify-center py-12">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      ) : (
+        <DialogueForm mode="add" lecturers={lecturers} tracks={[]} />
+      )}
     </DashboardLayout>
   )
 }
-
-

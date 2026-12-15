@@ -8,15 +8,17 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Plus, Search, FileText, ImageIcon, Video, Music, Edit, Trash2 } from "lucide-react"
 import Link from "next/link"
-import { supabase } from "@/lib/supabase/client"
+import { COLLECTIONS, deleteDocument } from "@/lib/firebase/db"
 
 interface MediaItem {
   id: string
   title: string
   description: string
-  media_type: string
-  external_url: string
-  thumbnail_url: string | null
+  file_type?: string
+  media_type?: string
+  file_url?: string
+  external_url?: string
+  thumbnail_url?: string | null
   tags: string[]
   created_at: string
 }
@@ -24,9 +26,10 @@ interface MediaItem {
 interface MediaLibraryViewProps {
   mediaItems: MediaItem[]
   selectedType?: string
+  onDeleted?: (id: string) => void
 }
 
-export default function MediaLibraryView({ mediaItems, selectedType }: MediaLibraryViewProps) {
+export default function MediaLibraryView({ mediaItems, selectedType, onDeleted }: MediaLibraryViewProps) {
   const [searchTerm, setSearchTerm] = useState("")
   const [filterType, setFilterType] = useState(selectedType || "all")
 
@@ -35,7 +38,8 @@ export default function MediaLibraryView({ mediaItems, selectedType }: MediaLibr
       (item.title || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
       (item.tags || []).some((tag) => (tag || "").toLowerCase().includes(searchTerm.toLowerCase()))
 
-    const matchesType = filterType === "all" || item.media_type === filterType
+    const itemType = item.file_type || item.media_type || "document"
+    const matchesType = filterType === "all" || itemType === filterType
 
     return matchesSearch && matchesType
   })
@@ -74,9 +78,12 @@ export default function MediaLibraryView({ mediaItems, selectedType }: MediaLibr
     if (!confirm("هل أنت متأكد من حذف هذا الملف؟")) return
 
     try {
-      const { error } = await supabase.from("media_library").delete().eq("id", id)
-      if (error) throw error
-      window.location.reload()
+      await deleteDocument(COLLECTIONS.MEDIA_LIBRARY, id)
+      if (onDeleted) {
+        onDeleted(id)
+      } else {
+        window.location.reload()
+      }
     } catch (error) {
       console.error("Error deleting media item:", error)
       alert("حدث خطأ أثناء حذف الملف")
@@ -129,7 +136,8 @@ export default function MediaLibraryView({ mediaItems, selectedType }: MediaLibr
       {/* Media Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
         {filteredItems.map((item) => {
-          const MediaIcon = getMediaIcon(item.media_type)
+          const itemType = item.file_type || item.media_type || "document"
+          const MediaIcon = getMediaIcon(itemType)
           return (
             <Card key={item.id} className="hover:shadow-lg transition-shadow min-h-[220px]">
               <CardHeader className="pb-3">
@@ -137,7 +145,7 @@ export default function MediaLibraryView({ mediaItems, selectedType }: MediaLibr
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-2">
                       <MediaIcon className="h-5 w-5 text-gray-500" />
-                      <Badge variant="outline">{getMediaTypeLabel(item.media_type)}</Badge>
+                      <Badge variant="outline">{getMediaTypeLabel(itemType)}</Badge>
                     </div>
                     <CardTitle className="text-lg text-[#111812] line-clamp-2">{item.title}</CardTitle>
                     {item.description && (
@@ -173,7 +181,7 @@ export default function MediaLibraryView({ mediaItems, selectedType }: MediaLibr
                 {/* Actions */}
                 <div className="flex items-center justify-between pt-2 border-t">
                   <div className="flex gap-2">
-                    <Link href={`/dashboard/media/${item.id}`}>
+                    <Link href={`/dashboard/media/edit?id=${item.id}`}>
                       <Button variant="outline" size="sm" className="px-3">
                         <Edit className="h-4 w-4 ml-2" /> تعديل
                       </Button>

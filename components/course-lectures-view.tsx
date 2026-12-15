@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Plus, Search, BookOpen, Clock, Eye, Edit, Trash2, ArrowRight, Play, Headphones } from "lucide-react"
 import Link from "next/link"
-import { supabase } from "@/lib/supabase/client"
+import { COLLECTIONS, deleteDocument } from "@/lib/firebase/db"
 
 interface Course {
   id: string
@@ -34,9 +34,10 @@ interface Lecture {
 interface CourseLecturesViewProps {
   course: Course
   lectures: Lecture[]
+  onDeleted?: (id: string) => void
 }
 
-export default function CourseLecturesView({ course, lectures }: CourseLecturesViewProps) {
+export default function CourseLecturesView({ course, lectures, onDeleted }: CourseLecturesViewProps) {
   const [searchTerm, setSearchTerm] = useState("")
   const [filterStatus, setFilterStatus] = useState("all")
 
@@ -54,12 +55,12 @@ export default function CourseLecturesView({ course, lectures }: CourseLecturesV
     if (!confirm("هل أنت متأكد من حذف هذه المحاضرة؟")) return
 
     try {
-      const { error } = await supabase.from("zad_alrakb_lectures").delete().eq("id", id)
-
-      if (error) throw error
-
-      // Refresh the page
-      window.location.reload()
+      await deleteDocument(COLLECTIONS.ZAD_LECTURES, id)
+      if (onDeleted) {
+        onDeleted(id)
+      } else {
+        window.location.reload()
+      }
     } catch (error) {
       console.error("Error deleting lecture:", error)
       alert("حدث خطأ أثناء حذف المحاضرة")
@@ -85,13 +86,13 @@ export default function CourseLecturesView({ course, lectures }: CourseLecturesV
           </p>
         </div>
         <div className="flex space-x-2 space-x-reverse">
-          <Link href={`/dashboard/zad-alrakb/${course.id}/edit`}>
+          <Link href={`/dashboard/zad-alrakb/edit?id=${course.id}`}>
             <Button variant="outline" style={{ fontFamily: 'Zain, sans-serif' }}>
               <Edit className="h-4 w-4 ml-2" />
               تعديل الدورة
             </Button>
           </Link>
-          <Link href={`/dashboard/zad-alrakb/${course.id}/lectures/add`}>
+          <Link href={`/dashboard/zad-alrakb/lectures/add?courseId=${course.id}`}>
             <Button className="bg-[#111812] hover:bg-[#111812]/90" style={{ fontFamily: 'Zain, sans-serif' }}>
               <Plus className="h-4 w-4 ml-2" />
               إضافة محاضرة
@@ -190,7 +191,7 @@ export default function CourseLecturesView({ course, lectures }: CourseLecturesV
                 
                 {/* Actions */}
                 <div className="flex items-center space-x-2 space-x-reverse">
-                  <Link href={`/dashboard/zad-alrakb/${course.id}/lectures/${lecture.id}/edit`}>
+                  <Link href={`/dashboard/zad-alrakb/lectures/edit?courseId=${course.id}&lectureId=${lecture.id}`}>
                     <Button variant="outline" size="sm" style={{ fontFamily: 'Zain, sans-serif' }}>
                       <Edit className="h-4 w-4 ml-1" />
                       تعديل

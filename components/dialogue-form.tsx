@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch"
 import { ArrowRight, Save, Loader2, Calendar } from "lucide-react"
 import Link from "next/link"
-import { supabase } from "@/lib/supabase/client"
+import { COLLECTIONS, createDocument, updateDocument } from "@/lib/firebase/db"
 
 interface Track {
   id: string
@@ -89,14 +89,12 @@ export default function DialogueForm({ session, mode, tracks = [], lecturers = [
       }
 
       if (mode === "add") {
-        const { error } = await supabase.from("ajdal_meetings").insert([sessionData])
-        if (error) throw error
-      } else {
-        const { error } = await supabase.from("ajdal_meetings").update(sessionData).eq("id", session?.id)
-        if (error) throw error
+        await createDocument(COLLECTIONS.AJDAL_MEETINGS, sessionData)
+      } else if (session?.id) {
+        await updateDocument(COLLECTIONS.AJDAL_MEETINGS, session.id, sessionData)
       }
 
-      router.push(isAjdalMeeting ? "/dashboard/ajdal" : "/dashboard/dialogue")
+      router.push("/dashboard/ajdal")
     } catch (error) {
       console.error("Error saving session:", error)
       alert("حدث خطأ أثناء حفظ الجلسة")

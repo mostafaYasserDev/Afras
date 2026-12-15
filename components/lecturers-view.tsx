@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Plus, Search, Users, BookOpen, FileText, Mail, Phone, Edit, Trash2 } from "lucide-react"
 import Link from "next/link"
-import { supabase } from "@/lib/supabase/client"
+import { COLLECTIONS, deleteDocument } from "@/lib/firebase/db"
 
 interface Lecturer {
   id: string
@@ -23,9 +23,10 @@ interface Lecturer {
 
 interface LecturersViewProps {
   lecturers: Lecturer[]
+  onDeleted?: (id: string) => void
 }
 
-export default function LecturersView({ lecturers }: LecturersViewProps) {
+export default function LecturersView({ lecturers, onDeleted }: LecturersViewProps) {
   const [searchTerm, setSearchTerm] = useState("")
 
   const filteredLecturers = lecturers.filter((lecturer) => {
@@ -50,12 +51,12 @@ export default function LecturersView({ lecturers }: LecturersViewProps) {
     if (!confirm("هل أنت متأكد من حذف هذا المحاضر؟")) return
 
     try {
-      const { error } = await supabase.from("lecturers").delete().eq("id", id)
-
-      if (error) throw error
-
-      // Refresh the page
-      window.location.reload()
+      await deleteDocument(COLLECTIONS.LECTURERS, id)
+      if (onDeleted) {
+        onDeleted(id)
+      } else {
+        window.location.reload()
+      }
     } catch (error) {
       console.error("Error deleting lecturer:", error)
       alert("حدث خطأ أثناء حذف المحاضر")
@@ -135,7 +136,7 @@ export default function LecturersView({ lecturers }: LecturersViewProps) {
 
               {/* Actions */}
               <div className="flex items-center justify-between pt-3 border-t">
-                <Link href={`/dashboard/lecturers/${lecturer.id}/edit`}>
+                <Link href={`/dashboard/lecturers/edit?id=${lecturer.id}`}>
                   <Button variant="outline" size="sm" className="px-3" style={{ fontFamily: 'Zain, sans-serif' }}>
                     <Edit className="h-4 w-4 ml-2" />
                     تعديل

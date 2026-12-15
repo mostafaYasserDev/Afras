@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Plus, Search, FileText, User, Calendar, Star, Edit, Trash2, Eye } from "lucide-react"
 import Link from "next/link"
-import { supabase } from "@/lib/supabase/client"
+import { COLLECTIONS, deleteDocument } from "@/lib/firebase/db"
 
 interface Article {
   id: string
@@ -17,10 +17,10 @@ interface Article {
   excerpt: string
   category: string
   tags: string[]
-  reading_time_minutes: number
+  reading_time_minutes?: number
   is_featured: boolean
   is_published: boolean
-  published_at: string
+  published_at?: string
   created_at: string
   lecturers?: { name: string } | null
   author?: string
@@ -50,9 +50,10 @@ interface ArticlesViewProps {
   selectedAuthor?: string
   selectedTrack?: string
   selectedType?: string
+  onDeleted?: (id: string) => void
 }
 
-export default function ArticlesView({ articles, lecturers, tracks, selectedCategory, selectedAuthor, selectedTrack, selectedType }: ArticlesViewProps) {
+export default function ArticlesView({ articles, lecturers, tracks, selectedCategory, selectedAuthor, selectedTrack, selectedType, onDeleted }: ArticlesViewProps) {
   const [searchTerm, setSearchTerm] = useState("")
   const [filterCategory, setFilterCategory] = useState(selectedCategory || "all")
   const [filterAuthor, setFilterAuthor] = useState(selectedAuthor || "all")
@@ -90,13 +91,13 @@ export default function ArticlesView({ articles, lecturers, tracks, selectedCate
     if (!confirm("هل أنت متأكد من حذف هذا المقال؟")) return
 
     try {
-      const table = type === "transcript" ? "mortajez_transcripts" : "mortajez_articles"
-      const { error } = await supabase.from(table).delete().eq("id", id)
-
-      if (error) throw error
-
-      // Refresh the page
-      window.location.reload()
+      const col = type === "transcript" ? COLLECTIONS.MORTAJEZ_TRANSCRIPTS : COLLECTIONS.MORTAJEZ_ARTICLES
+      await deleteDocument(col, id)
+      if (onDeleted) {
+        onDeleted(id)
+      } else {
+        window.location.reload()
+      }
     } catch (error) {
       console.error("Error deleting article:", error)
       alert("حدث خطأ أثناء حذف المقال")
@@ -271,14 +272,14 @@ export default function ArticlesView({ articles, lecturers, tracks, selectedCate
 
               {/* Actions */}
               <div className="flex items-center justify-between">
-                <Link href={`/dashboard/articles/${article.id}`}>
+                <Link href={`/dashboard/mortajez/detail?id=${article.id}&type=${article.article_type}`}>
                   <Button variant="outline" size="sm">
                     <Eye className="h-4 w-4 ml-2" />
                     عرض التفاصيل
                   </Button>
                 </Link>
                 <div className="flex space-x-2 space-x-reverse">
-                  <Link href={`/dashboard/articles/${article.id}/edit`}>
+                  <Link href={`/dashboard/mortajez/edit?id=${article.id}&type=${article.article_type}`}>
                     <Button variant="ghost" size="sm">
                       <Edit className="h-4 w-4" />
                     </Button>

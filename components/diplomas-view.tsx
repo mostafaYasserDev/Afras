@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Plus, Search, BookOpen, Clock, Users, Edit, Trash2, Play, Headphones, FileText } from "lucide-react"
 import Link from "next/link"
-import { supabase } from "@/lib/supabase/client"
+import { COLLECTIONS, deleteDocument } from "@/lib/firebase/db"
 
 interface Course {
   id: string
@@ -31,9 +31,10 @@ interface Lecturer {
 interface DiplomasViewProps {
   courses: Course[]
   lecturers: Lecturer[]
+  onDeleted?: (id: string) => void
 }
 
-export default function DiplomasView({ courses, lecturers }: DiplomasViewProps) {
+export default function DiplomasView({ courses, lecturers, onDeleted }: DiplomasViewProps) {
   const [searchTerm, setSearchTerm] = useState("")
   const [filterLecturer, setFilterLecturer] = useState("all")
   const [filterStatus, setFilterStatus] = useState("all")
@@ -58,12 +59,12 @@ export default function DiplomasView({ courses, lecturers }: DiplomasViewProps) 
     if (!confirm("هل أنت متأكد من حذف هذه الدبلومة؟")) return
 
     try {
-      const { error } = await supabase.from("special_diplomas").delete().eq("id", id)
-
-      if (error) throw error
-
-      // Refresh the page
-      window.location.reload()
+      await deleteDocument(COLLECTIONS.SPECIAL_DIPLOMAS, id)
+      if (onDeleted) {
+        onDeleted(id)
+      } else {
+        window.location.reload()
+      }
     } catch (error) {
       console.error("Error deleting course:", error)
       alert("حدث خطأ أثناء حذف الدبلومة")
@@ -185,14 +186,14 @@ export default function DiplomasView({ courses, lecturers }: DiplomasViewProps) 
 
               {/* Actions */}
               <div className="flex items-center justify-between">
-                <Link href={`/dashboard/diplomas/${course.id}`}>
+                <Link href={`/dashboard/diplomas/detail?id=${course.id}`}>
                   <Button variant="outline" size="sm" style={{ fontFamily: 'Zain, sans-serif' }}>
                     <BookOpen className="h-4 w-4 ml-2" />
                     عرض التفاصيل
                   </Button>
                 </Link>
                 <div className="flex space-x-2 space-x-reverse">
-                  <Link href={`/dashboard/diplomas/${course.id}/edit`}>
+                  <Link href={`/dashboard/diplomas/edit?id=${course.id}`}>
                     <Button variant="ghost" size="sm">
                       <Edit className="h-4 w-4" />
                     </Button>

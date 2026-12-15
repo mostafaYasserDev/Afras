@@ -1,42 +1,48 @@
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/server"
-import { redirect } from "next/navigation"
+"use client"
+
+import { useEffect, useState } from "react"
 import DashboardLayout from "@/components/dashboard-layout"
 import LecturersView from "@/components/lecturers-view"
+import { COLLECTIONS, listDocuments } from "@/lib/firebase/db"
+import { Loader2 } from "lucide-react"
 
-export default async function LecturersPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ q?: string }>
-}) {
-  if (!isSupabaseConfigured) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <h1 className="text-2xl font-bold mb-4 text-foreground">يرجى ربط Supabase للبدء</h1>
-      </div>
-    )
-  }
+interface LecturerRecord {
+  id: string
+  name: string
+  bio: string
+  photo_url: string
+  email: string
+  phone: string
+  specialization: string
+  created_at: string
+}
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+export default function LecturersPage() {
+  const [lecturers, setLecturers] = useState<LecturerRecord[]>([])
+  const [loading, setLoading] = useState(true)
 
-  if (!user) {
-    redirect("/auth/login")
-  }
-
-  // Fetch lecturers only (avoid missing relations)
-  const { data: lecturers } = await supabase
-    .from("lecturers")
-    .select("*")
-    .order("created_at", { ascending: false })
-
-  // Await searchParams (optional search query)
-  const params = await searchParams
+  useEffect(() => {
+    listDocuments<LecturerRecord>(COLLECTIONS.LECTURERS, {
+      orderByField: "created_at",
+      orderDirection: "desc",
+    })
+      .then(setLecturers)
+      .catch((err) => console.error("Failed to fetch lecturers:", err))
+      .finally(() => setLoading(false))
+  }, [])
 
   return (
     <DashboardLayout>
-      <LecturersView lecturers={lecturers || []} />
+      {loading ? (
+        <div className="flex justify-center py-12">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      ) : (
+        <LecturersView
+          lecturers={lecturers}
+          onDeleted={(id) => setLecturers((prev) => prev.filter((l) => l.id !== id))}
+        />
+      )}
     </DashboardLayout>
   )
 }

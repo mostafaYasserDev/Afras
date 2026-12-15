@@ -125,13 +125,13 @@ export default function CoursesListView({ courses, tracks, selectedTrack }: Cour
               {/* Actions */}
               <div className="flex items-center justify-between pt-4 border-t border-gray-200">
                 <div className="flex items-center space-x-2 space-x-reverse">
-                  <Link href={`/dashboard/zad-alrakb/${course.id}/edit`}>
+                  <Link href={`/dashboard/zad-alrakb/edit?id=${course.id}`}>
                     <Button variant="outline" size="sm" className="text-base" style={{ fontFamily: 'Zain, sans-serif' }}>
                       <Edit className="h-4 w-4 ml-1" />
                       تعديل
                     </Button>
                   </Link>
-                  <Link href={`/dashboard/zad-alrakb/${course.id}/lectures`}>
+                  <Link href={`/dashboard/zad-alrakb/lectures?courseId=${course.id}`}>
                     <Button variant="outline" size="sm" className="text-base" style={{ fontFamily: 'Zain, sans-serif' }}>
                       <Eye className="h-4 w-4 ml-1" />
                       عرض

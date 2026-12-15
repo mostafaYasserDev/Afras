@@ -13,8 +13,12 @@ const zain = Zain({
 export const metadata: Metadata = {
   title: "لوحة تحكم أفراس الإدارية",
   description: "نظام إدارة المحتوى التعليمي لأفراس",
-  generator: "v0.app",
+  icons: {
+    icon: "/Logo.svg",
+  },
 }
+
+import { AuthProvider } from "@/components/auth-provider"
 
 export default function RootLayout({
   children,
@@ -23,7 +27,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ar" dir="rtl" className={zain.variable}>
-      <body className="font-sans antialiased">{children}</body>
+      <body className="font-sans antialiased">
+        <AuthProvider>{children}</AuthProvider>
+      </body>
     </html>
   )
 }

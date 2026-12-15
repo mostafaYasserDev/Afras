@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Plus, Search, MessageSquare, Calendar, MapPin, Users, Edit, Trash2, FileText } from "lucide-react"
 import Link from "next/link"
-import { supabase } from "@/lib/supabase/client"
+import { COLLECTIONS, deleteDocument } from "@/lib/firebase/db"
 
 interface DialogueSession {
   id: string
@@ -38,9 +38,10 @@ interface DialogueSessionsViewProps {
   tracks: Track[]
   selectedStatus?: string
   selectedTrack?: string
+  onDeleted?: (id: string) => void
 }
 
-export default function DialogueSessionsView({ sessions, tracks, selectedStatus, selectedTrack }: DialogueSessionsViewProps) {
+export default function DialogueSessionsView({ sessions, tracks, selectedStatus, selectedTrack, onDeleted }: DialogueSessionsViewProps) {
   const [searchTerm, setSearchTerm] = useState("")
   const [filterStatus, setFilterStatus] = useState(selectedStatus || "all")
   const [filterTrack, setFilterTrack] = useState(selectedTrack || "all")
@@ -64,12 +65,12 @@ export default function DialogueSessionsView({ sessions, tracks, selectedStatus,
     if (!confirm("هل أنت متأكد من حذف هذه الجلسة الحوارية؟")) return
 
     try {
-      const { error } = await supabase.from("ajdal_meetings").delete().eq("id", id)
-
-      if (error) throw error
-
-      // Refresh the page
-      window.location.reload()
+      await deleteDocument(COLLECTIONS.AJDAL_MEETINGS, id)
+      if (onDeleted) {
+        onDeleted(id)
+      } else {
+        window.location.reload()
+      }
     } catch (error) {
       console.error("Error deleting dialogue session:", error)
       alert("حدث خطأ أثناء حذف الجلسة")
@@ -200,7 +201,7 @@ export default function DialogueSessionsView({ sessions, tracks, selectedStatus,
               {/* Actions */}
               <div className="flex items-center justify-end">
                 <div className="flex space-x-2 space-x-reverse">
-                  <Link href={`/dashboard/ajdal/${session.id}/edit`}>
+                  <Link href={`/dashboard/ajdal/edit?id=${session.id}`}>
                     <Button variant="outline" size="sm">
                       <Edit className="h-4 w-4 ml-2" />
                       تعديل

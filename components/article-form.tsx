@@ -14,7 +14,7 @@ import { Switch } from "@/components/ui/switch"
 import { Badge } from "@/components/ui/badge"
 import { ArrowRight, Save, Loader2, X, Plus } from "lucide-react"
 import Link from "next/link"
-import { supabase } from "@/lib/supabase/client"
+import { COLLECTIONS, createDocument, updateDocument } from "@/lib/firebase/db"
 
 interface Lecturer {
   id: string
@@ -32,6 +32,7 @@ interface Article {
   title: string
   content: string
   excerpt: string
+  author?: string
   author_id?: string
   category: string
   tags: string[]
@@ -47,7 +48,7 @@ interface Article {
 
 interface ArticleFormProps {
   lecturers: Lecturer[]
-  tracks: Track[]
+  tracks?: Track[]
   article?: Article
   mode: "add" | "edit"
   articleType?: string
@@ -61,6 +62,7 @@ export default function ArticleForm({ lecturers, tracks, article, mode, articleT
     title: article?.title || "",
     content: article?.content || "",
     excerpt: article?.excerpt || "",
+    author: (article as any)?.author || "",
     author_id: (article as any)?.author_id || "",
     category: article?.category || "",
     tags: article?.tags || [],
@@ -105,12 +107,11 @@ export default function ArticleForm({ lecturers, tracks, article, mode, articleT
             is_published: formData.is_published,
           }
 
+      const col = isTranscript ? COLLECTIONS.MORTAJEZ_TRANSCRIPTS : COLLECTIONS.MORTAJEZ_ARTICLES
       if (mode === "add") {
-        const { error } = await supabase.from(isTranscript ? "mortajez_transcripts" : "mortajez_articles").insert([dataToSubmit])
-        if (error) throw error
-      } else {
-        const { error } = await supabase.from(isTranscript ? "mortajez_transcripts" : "mortajez_articles").update(dataToSubmit).eq("id", article?.id)
-        if (error) throw error
+        await createDocument(col, dataToSubmit)
+      } else if (article?.id) {
+        await updateDocument(col, article.id, dataToSubmit)
       }
 
       router.push("/dashboard/mortajez")

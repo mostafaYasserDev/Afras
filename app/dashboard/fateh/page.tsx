@@ -1,58 +1,76 @@
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/server"
-import { redirect } from "next/navigation"
+"use client"
+
+import { Suspense, useEffect, useState } from "react"
+import { useSearchParams } from "next/navigation"
 import DashboardLayout from "@/components/dashboard-layout"
 import FatehContentView from "@/components/fateh-content-view"
+import { COLLECTIONS, listDocuments } from "@/lib/firebase/db"
+import { Loader2 } from "lucide-react"
 
-export default async function FatehPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ type?: string; category?: string; lecturer?: string }>
-}) {
-  if (!isSupabaseConfigured) {
+function FatehPageContent() {
+  const searchParams = useSearchParams()
+  const selectedType = searchParams.get("type") || undefined
+  const selectedCategory = searchParams.get("category") || undefined
+  const selectedLecturer = searchParams.get("lecturer") || undefined
+
+  const [content, setContent] = useState<any[]>([])
+  const [lecturers, setLecturers] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    Promise.all([
+      listDocuments<any>(COLLECTIONS.FATEH_CONTENT, { orderByField: "created_at", orderDirection: "desc" }),
+      listDocuments<any>(COLLECTIONS.LECTURERS, { whereField: "is_active", whereValue: true }),
+    ])
+      .then(([items, lecs]) => {
+        const lecturerMap = new Map(lecs.map((l) => [l.id, l]))
+        setContent(
+          items.map((item) => ({
+            ...item,
+            lecturers:
+              item.lecturer_id && lecturerMap.has(item.lecturer_id)
+                ? { name: lecturerMap.get(item.lecturer_id)!.name }
+                : null,
+          }))
+        )
+        setLecturers(lecs.sort((a, b) => (a.name || "").localeCompare(b.name || "")))
+      })
+      .catch((err) => console.error("Failed to fetch fateh content:", err))
+      .finally(() => setLoading(false))
+  }, [])
+
+  if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <h1 className="text-2xl font-bold mb-4 text-foreground">يرجى ربط Supabase للبدء</h1>
+      <div className="flex justify-center py-12">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     )
   }
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  return (
+    <FatehContentView
+      content={content}
+      lecturers={lecturers}
+      selectedType={selectedType}
+      selectedCategory={selectedCategory}
+      selectedLecturer={selectedLecturer}
+      onDeleted={(id) => setContent((prev) => prev.filter((item) => item.id !== id))}
+    />
+  )
+}
 
-  if (!user) {
-    redirect("/auth/login")
-  }
-
-  // Fetch fateh content with related data
-  const { data: content } = await supabase
-    .from("fateh_content")
-    .select(`
-      *,
-      lecturers (name)
-    `)
-    .order("created_at", { ascending: false })
-
-  // Fetch lecturers for filtering
-  const { data: lecturers } = await supabase
-    .from("lecturers")
-    .select("id, name")
-    .eq("is_active", true)
-    .order("name")
-
-  // Await searchParams
-  const params = await searchParams
-
+export default function FatehPage() {
   return (
     <DashboardLayout>
-      <FatehContentView 
-        content={content || []} 
-        lecturers={lecturers || []}
-        selectedType={params.type}
-        selectedCategory={params.category}
-        selectedLecturer={params.lecturer}
-      />
+      <Suspense
+        fallback={
+          <div className="flex justify-center py-12">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          </div>
+        }
+      >
+        <FatehPageContent />
+      </Suspense>
     </DashboardLayout>
   )
 }

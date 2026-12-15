@@ -12,14 +12,17 @@ import { Textarea } from "@/components/ui/textarea"
 import { Badge } from "@/components/ui/badge"
 import { ArrowRight, Save, Loader2, X, Plus, FileText, ImageIcon, Video, Music } from "lucide-react"
 import Link from "next/link"
-import { supabase } from "@/lib/supabase/client"
+import { COLLECTIONS, createDocument, updateDocument } from "@/lib/firebase/db"
 
 interface MediaItem {
   id?: string
   title: string
   description: string
-  external_url: string
-  thumbnail_url: string
+  file_type?: string
+  media_type?: string
+  file_url?: string
+  external_url?: string
+  thumbnail_url?: string
   tags: string[]
 }
 
@@ -42,13 +45,19 @@ export default function MediaForm({ mediaItem, mode }: MediaFormProps) {
   const [formData, setFormData] = useState<MediaItem>({
     title: mediaItem?.title || "",
     description: mediaItem?.description || "",
-    external_url: mediaItem?.external_url || "",
+    file_url: mediaItem?.file_url || mediaItem?.external_url || "",
+    external_url: mediaItem?.external_url || mediaItem?.file_url || "",
     thumbnail_url: mediaItem?.thumbnail_url || "",
     tags: mediaItem?.tags || [],
   })
 
-  const [selectedTypes, setSelectedTypes] = useState<string[]>([])
-  const [urlsByType, setUrlsByType] = useState<Record<string, string>>({})
+  const initialType = mediaItem?.file_type || mediaItem?.media_type
+  const [selectedTypes, setSelectedTypes] = useState<string[]>(initialType ? [initialType] : [])
+  const [urlsByType, setUrlsByType] = useState<Record<string, string>>(
+    initialType && (mediaItem?.file_url || mediaItem?.external_url)
+      ? { [initialType]: mediaItem.file_url || mediaItem.external_url || "" }
+      : {}
+  )
 
   const [newTag, setNewTag] = useState("")
 
@@ -57,31 +66,43 @@ export default function MediaForm({ mediaItem, mode }: MediaFormProps) {
     setLoading(true)
 
     try {
-      if (mode === "edit" && mediaItem) {
-        const targetType = selectedTypes[0] || "document"
-        const targetUrl = selectedTypes[0] ? urlsByType[selectedTypes[0]] || "" : formData.external_url
+      if (mode === "edit" && mediaItem?.id) {
+        const targetType = selectedTypes[0] || mediaItem.file_type || mediaItem.media_type || "document"
+        const targetUrl = selectedTypes[0]
+          ? urlsByType[selectedTypes[0]] || formData.external_url || formData.file_url || ""
+          : formData.external_url || formData.file_url || ""
+        const normalizedType = targetType === "other" ? "document" : targetType
         const payload = {
           title: formData.title,
           description: formData.description,
-          media_type: targetType === "other" ? "document" : targetType,
+          file_type: normalizedType,
+          media_type: normalizedType,
+          file_url: targetUrl,
           external_url: targetUrl,
           thumbnail_url: formData.thumbnail_url || null,
           tags: formData.tags,
         }
-        const { error } = await supabase.from("media_library").update(payload).eq("id", mediaItem.id)
-        if (error) throw error
+        await updateDocument(COLLECTIONS.MEDIA_LIBRARY, mediaItem.id, payload)
       } else {
         const types = selectedTypes.length > 0 ? selectedTypes : ["document"]
-        const rows = types.map((t) => ({
-          title: formData.title,
-          description: formData.description,
-          media_type: t === "other" ? "document" : t,
-          external_url: urlsByType[t] || formData.external_url,
-          thumbnail_url: formData.thumbnail_url || null,
-          tags: formData.tags,
-        }))
-        const { error } = await supabase.from("media_library").insert(rows)
-        if (error) throw error
+        await Promise.all(
+          types.map((t) => {
+            const normalizedType = t === "other" ? "document" : t
+            const targetUrl = urlsByType[t] || formData.external_url || formData.file_url || ""
+            return createDocument(COLLECTIONS.MEDIA_LIBRARY, {
+              title: formData.title,
+              description: formData.description,
+              file_type: normalizedType,
+              media_type: normalizedType,
+              file_url: targetUrl,
+              external_url: targetUrl,
+              thumbnail_url: formData.thumbnail_url || null,
+              tags: formData.tags,
+              is_published: true,
+              is_featured: false,
+            })
+          })
+        )
       }
 
       router.push("/dashboard/media")
