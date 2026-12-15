@@ -432,7 +432,7 @@ export default function DashboardOverview() {
               { label: "إضافة مقال المرتجز", href: "/dashboard/mortajez/add", icon: FileText },
               { label: "إضافة تفريغ نصي/PDF", href: "/dashboard/mortajez/add?type=transcript", icon: FileText },
               { label: "إضافة دبلومة خاصة", href: "/dashboard/diplomas/add", icon: GraduationCap },
-              { label: "إضافة محاضر جديد", href: "/dashboard/lecturers/add", icon: Users },
+              { label: "إدارة المحاضرين", href: "/dashboard/lecturers", icon: Users },
             ].map((s) => (
               <Link
                 key={s.href}

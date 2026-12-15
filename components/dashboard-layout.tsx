@@ -274,7 +274,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           </header>
 
           {/* Page Content */}
-          <main className="flex-1 p-4 sm:p-6 lg:p-8">
+          <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-14">
             <div className="max-w-7xl mx-auto">
               <ApplePageTransition>{children}</ApplePageTransition>
             </div>

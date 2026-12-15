@@ -47,7 +47,6 @@ const COMMAND_ITEMS: CommandItem[] = [
   { label: "إضافة تفريغ المرتجز", category: "إجراء سريع", href: "/dashboard/mortajez/add?type=transcript", icon: Plus },
   { label: "إضافة محتوى فاتح", category: "إجراء سريع", href: "/dashboard/fateh/add", icon: Plus },
   { label: "إضافة دبلومة خاصة", category: "إجراء سريع", href: "/dashboard/diplomas/add", icon: Plus },
-  { label: "إضافة محاضر جديد", category: "إجراء سريع", href: "/dashboard/lecturers/add", icon: Plus },
   { label: "إضافة ملف إعلامي", category: "إجراء سريع", href: "/dashboard/media/add", icon: Plus },
 ]
 

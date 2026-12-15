@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
+import { ColorPicker } from "@/components/ui/color-picker"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
@@ -316,14 +317,12 @@ export default function TracksManagementPage() {
                   disabled={Boolean(editing)}
                 />
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="track-color">اللون</Label>
-                <Input
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="track-color">لون المسار</Label>
+                <ColorPicker
                   id="track-color"
-                  type="color"
                   value={form.color}
-                  onChange={(e) => setForm({ ...form, color: e.target.value })}
-                  className="h-10 p-1 cursor-pointer"
+                  onChange={(color) => setForm({ ...form, color })}
                 />
               </div>
             </div>

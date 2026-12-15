@@ -1,45 +1,41 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useCallback } from "react"
 import DashboardLayout from "@/components/dashboard-layout"
-import LecturersView from "@/components/lecturers-view"
+import LecturersView, { type Lecturer } from "@/components/lecturers-view"
 import { COLLECTIONS, listDocuments } from "@/lib/firebase/db"
-import { Loader2 } from "lucide-react"
-
-interface LecturerRecord {
-  id: string
-  name: string
-  bio: string
-  photo_url: string
-  email: string
-  phone: string
-  specialization: string
-  created_at: string
-}
+import { CardGridSkeleton } from "@/components/ui/motion"
 
 export default function LecturersPage() {
-  const [lecturers, setLecturers] = useState<LecturerRecord[]>([])
+  const [lecturers, setLecturers] = useState<Lecturer[]>([])
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    listDocuments<LecturerRecord>(COLLECTIONS.LECTURERS, {
-      orderByField: "created_at",
-      orderDirection: "desc",
-    })
-      .then(setLecturers)
-      .catch((err) => console.error("Failed to fetch lecturers:", err))
-      .finally(() => setLoading(false))
+  const loadLecturers = useCallback(async () => {
+    try {
+      const docs = await listDocuments<Lecturer>(COLLECTIONS.LECTURERS, {
+        orderByField: "created_at",
+        orderDirection: "desc",
+      })
+      setLecturers(docs)
+    } catch (err) {
+      console.error("Failed to fetch lecturers:", err)
+    } finally {
+      setLoading(false)
+    }
   }, [])
+
+  useEffect(() => {
+    loadLecturers()
+  }, [loadLecturers])
 
   return (
     <DashboardLayout>
       {loading ? (
-        <div className="flex justify-center py-12">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
+        <CardGridSkeleton count={6} />
       ) : (
         <LecturersView
           lecturers={lecturers}
+          onReload={loadLecturers}
           onDeleted={(id) => setLecturers((prev) => prev.filter((l) => l.id !== id))}
         />
       )}

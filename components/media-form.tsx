@@ -10,7 +10,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Badge } from "@/components/ui/badge"
-import { ArrowRight, Save, Loader2, X, Plus, FileText, ImageIcon, Video, Music } from "lucide-react"
+import { ArrowRight, Save, Loader2, X, Plus, FileText, ImageIcon, Video, Music, Check } from "lucide-react"
+import { motion } from "framer-motion"
 import Link from "next/link"
 import { COLLECTIONS, createDocument, updateDocument } from "@/lib/firebase/db"
 import { toast } from "sonner"
@@ -187,22 +188,38 @@ export default function MediaForm({ mediaItem, mode }: MediaFormProps) {
                   />
                 </div>
 
-                {/* Types checkboxes */}
-                <div className="space-y-2">
+                {/* Animated Pill Chips for Media Types */}
+                <div className="space-y-2.5">
                   <Label>نوع الملف</Label>
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                    {ALL_TYPES.map(({ value, label, Icon }) => (
-                      <label key={value} className="flex items-center gap-2 text-sm cursor-pointer select-none">
-                        <input
-                          type="checkbox"
-                          className="accent-primary"
-                          checked={selectedTypes.includes(value)}
-                          onChange={() => toggleType(value)}
-                        />
-                        <Icon className="h-4 w-4" />
-                        <span>{label}</span>
-                      </label>
-                    ))}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
+                    {ALL_TYPES.map(({ value, label, Icon }) => {
+                      const active = selectedTypes.includes(value)
+                      return (
+                        <motion.button
+                          key={value}
+                          type="button"
+                          whileTap={{ scale: 0.96 }}
+                          onClick={() => toggleType(value)}
+                          className={`relative flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl border text-sm font-medium transition-all ${
+                            active
+                              ? "border-primary bg-primary/12 text-primary shadow-xs"
+                              : "border-border bg-secondary/50 text-foreground/80 hover:bg-secondary"
+                          }`}
+                        >
+                          <span className="flex items-center gap-2">
+                            <Icon className="h-4 w-4 shrink-0" />
+                            <span>{label}</span>
+                          </span>
+                          <span
+                            className={`size-4 rounded-full flex items-center justify-center border transition-colors ${
+                              active ? "bg-primary border-primary text-white" : "border-muted-foreground/40"
+                            }`}
+                          >
+                            {active && <Check className="h-2.5 w-2.5" />}
+                          </span>
+                        </motion.button>
+                      )
+                    })}
                   </div>
                 </div>
 
@@ -214,6 +231,8 @@ export default function MediaForm({ mediaItem, mode }: MediaFormProps) {
                         <Label htmlFor={`url-${t}`}>رابط {ALL_TYPES.find((x) => x.value === t)?.label}</Label>
                         <Input
                           id={`url-${t}`}
+                          dir="ltr"
+                          className="text-left"
                           value={urlsByType[t] || ""}
                           onChange={(e) => setUrlsByType((p) => ({ ...p, [t]: e.target.value }))}
                           placeholder={
@@ -238,6 +257,8 @@ export default function MediaForm({ mediaItem, mode }: MediaFormProps) {
                     <Label htmlFor="external_url">رابط الملف *</Label>
                     <Input
                       id="external_url"
+                      dir="ltr"
+                      className="text-left"
                       value={formData.external_url}
                       onChange={(e) => handleInputChange("external_url", e.target.value)}
                       placeholder="https://example.com/file.mp4"
@@ -250,6 +271,8 @@ export default function MediaForm({ mediaItem, mode }: MediaFormProps) {
                   <Label htmlFor="thumbnail_url">رابط الصورة المصغرة (اختياري)</Label>
                   <Input
                     id="thumbnail_url"
+                    dir="ltr"
+                    className="text-left"
                     value={formData.thumbnail_url}
                     onChange={(e) => handleInputChange("thumbnail_url", e.target.value)}
                     placeholder="https://example.com/thumbnail.jpg"
