@@ -13,6 +13,7 @@ import {
   limit,
   getCountFromServer,
   serverTimestamp,
+  writeBatch,
   Timestamp,
   type QueryConstraint,
 } from "firebase/firestore"
@@ -70,9 +71,6 @@ export async function listDocuments<T>(
   if (options.whereField && options.whereValue !== undefined) {
     constraints.push(where(options.whereField, "==", options.whereValue))
   }
-  if (options.orderByField) {
-    constraints.push(orderBy(options.orderByField, options.orderDirection || "desc"))
-  }
   if (options.limitCount) {
     constraints.push(limit(options.limitCount))
   }
@@ -80,7 +78,22 @@ export async function listDocuments<T>(
   const colRef = collection(firestore, collectionName)
   const q = constraints.length > 0 ? query(colRef, ...constraints) : colRef
   const snapshot = await getDocs(q)
-  return snapshot.docs.map((d) => normalizeDocData<T>(d.id, d.data() as Record<string, unknown>))
+  const items = snapshot.docs.map((d) => normalizeDocData<T>(d.id, d.data() as Record<string, unknown>))
+
+  if (options.orderByField) {
+    const field = options.orderByField
+    const dir = options.orderDirection === "asc" ? 1 : -1
+    items.sort((a, b) => {
+      const av = (a as Record<string, unknown>)[field]
+      const bv = (b as Record<string, unknown>)[field]
+      if (av === bv) return 0
+      if (av === undefined || av === null) return 1
+      if (bv === undefined || bv === null) return -1
+      return String(av).localeCompare(String(bv)) * dir
+    })
+  }
+
+  return items
 }
 
 export async function getDocument<T>(collectionName: string, id: string): Promise<T | null> {
@@ -128,6 +141,35 @@ export async function updateDocument(
 export async function deleteDocument(collectionName: string, id: string): Promise<void> {
   const firestore = requireDb()
   await deleteDoc(doc(firestore, collectionName, id))
+}
+
+export async function toggleDocumentField(
+  collectionName: string,
+  id: string,
+  field: string,
+  value: boolean
+): Promise<void> {
+  const firestore = requireDb()
+  await updateDoc(doc(firestore, collectionName, id), {
+    [field]: value,
+    updated_at: serverTimestamp(),
+  })
+}
+
+export async function deleteParentWithChildren(
+  parentCollection: string,
+  parentId: string,
+  childCollection: string,
+  foreignKeyField: string
+): Promise<void> {
+  const firestore = requireDb()
+  const childrenSnap = await getDocs(
+    query(collection(firestore, childCollection), where(foreignKeyField, "==", parentId))
+  )
+  const batch = writeBatch(firestore)
+  childrenSnap.docs.forEach((childDoc) => batch.delete(childDoc.ref))
+  batch.delete(doc(firestore, parentCollection, parentId))
+  await batch.commit()
 }
 
 export async function countDocuments(collectionName: string): Promise<number> {

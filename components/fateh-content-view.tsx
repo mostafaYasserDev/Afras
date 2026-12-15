@@ -8,7 +8,9 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Plus, Search, BookOpen, Calendar, MapPin, Users, Edit, Trash2, Play, Headphones, FileText } from "lucide-react"
 import Link from "next/link"
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog"
 import { COLLECTIONS, deleteDocument } from "@/lib/firebase/db"
+import { toast } from "sonner"
 
 interface FatehContent {
   id: string
@@ -50,6 +52,8 @@ export default function FatehContentView({ content, lecturers, selectedType, sel
   const [filterCategory, setFilterCategory] = useState(selectedCategory || "all")
   const [filterLecturer, setFilterLecturer] = useState(selectedLecturer || "all")
   const [filterStatus, setFilterStatus] = useState("all")
+  const [deleteTarget, setDeleteTarget] = useState<FatehContent | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   const filteredContent = content.filter((item) => {
     const matchesSearch = 
@@ -71,19 +75,19 @@ export default function FatehContentView({ content, lecturers, selectedType, sel
   // Get unique categories
   const categories = Array.from(new Set(content.map((item) => item.category).filter(Boolean)))
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("هل أنت متأكد من حذف هذا المحتوى؟")) return
-
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return
+    setDeleting(true)
     try {
-      await deleteDocument(COLLECTIONS.FATEH_CONTENT, id)
-      if (onDeleted) {
-        onDeleted(id)
-      } else {
-        window.location.reload()
-      }
+      await deleteDocument(COLLECTIONS.FATEH_CONTENT, deleteTarget.id)
+      toast.success(`تم حذف "${deleteTarget.title}"`)
+      onDeleted?.(deleteTarget.id)
+      setDeleteTarget(null)
     } catch (error) {
       console.error("Error deleting content:", error)
-      alert("حدث خطأ أثناء حذف المحتوى")
+      toast.error("حدث خطأ أثناء حذف المحتوى")
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -112,15 +116,15 @@ export default function FatehContentView({ content, lecturers, selectedType, sel
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-4xl font-bold text-[#111812]" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <h1 className="text-4xl font-bold text-foreground">
             مسار فاتح
           </h1>
-          <p className="text-lg text-gray-600 mt-1" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <p className="text-lg text-gray-600 mt-1">
             إدارة اللقاءات والسلاسل القصصية مع التصنيفات
           </p>
         </div>
         <Link href="/dashboard/fateh/add">
-          <Button className="bg-[#111812] hover:bg-[#111812]/90" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">
             <Plus className="h-4 w-4 ml-2" />
             إضافة محتوى جديد
           </Button>
@@ -137,13 +141,12 @@ export default function FatehContentView({ content, lecturers, selectedType, sel
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pr-10 text-base"
-              style={{ fontFamily: 'Zain, sans-serif' }}
             />
           </div>
         </div>
         {/* Removed type filter; content is meetings only */}
         <Select value={filterCategory} onValueChange={setFilterCategory}>
-          <SelectTrigger className="w-full sm:w-[150px] text-base" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <SelectTrigger className="w-full sm:w-[150px] text-base">
             <SelectValue placeholder="التصنيف" />
           </SelectTrigger>
           <SelectContent>
@@ -156,7 +159,7 @@ export default function FatehContentView({ content, lecturers, selectedType, sel
           </SelectContent>
         </Select>
         <Select value={filterLecturer} onValueChange={setFilterLecturer}>
-          <SelectTrigger className="w-full sm:w-[150px] text-base" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <SelectTrigger className="w-full sm:w-[150px] text-base">
             <SelectValue placeholder="المحاضر" />
           </SelectTrigger>
           <SelectContent>
@@ -169,7 +172,7 @@ export default function FatehContentView({ content, lecturers, selectedType, sel
           </SelectContent>
         </Select>
         <Select value={filterStatus} onValueChange={setFilterStatus}>
-          <SelectTrigger className="w-full sm:w-[150px] text-base" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <SelectTrigger className="w-full sm:w-[150px] text-base">
             <SelectValue placeholder="الحالة" />
           </SelectTrigger>
           <SelectContent>
@@ -188,7 +191,7 @@ export default function FatehContentView({ content, lecturers, selectedType, sel
             <CardHeader>
               <div className="flex items-start justify-between">
                 <div className="flex-1">
-                  <CardTitle className="text-lg text-[#111812] line-clamp-2" style={{ fontFamily: 'Zain, sans-serif' }}>
+                  <CardTitle className="text-lg text-foreground line-clamp-2">
                     {item.title}
                   </CardTitle>
                 </div>
@@ -206,7 +209,7 @@ export default function FatehContentView({ content, lecturers, selectedType, sel
               </div>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-gray-600 line-clamp-3 mb-4" style={{ fontFamily: 'Zain, sans-serif' }}>
+              <p className="text-sm text-gray-600 line-clamp-3 mb-4">
                 {item.description}
               </p>
 
@@ -214,7 +217,7 @@ export default function FatehContentView({ content, lecturers, selectedType, sel
               <div className="space-y-2 mb-4">
                 <div className="flex items-center text-sm text-gray-500">
                   {getContentTypeIcon(item.content_type)}
-                  <span className="ml-2" style={{ fontFamily: 'Zain, sans-serif' }}>
+                  <span className="ml-2">
                     {item.category}
                   </span>
                 </div>
@@ -222,21 +225,21 @@ export default function FatehContentView({ content, lecturers, selectedType, sel
                 {item.lecturers?.name && (
                   <div className="flex items-center text-sm text-gray-500">
                     <Users className="h-4 w-4 ml-2" />
-                    <span style={{ fontFamily: 'Zain, sans-serif' }}>{item.lecturers.name}</span>
+                    <span>{item.lecturers.name}</span>
                   </div>
                 )}
 
                 {item.meeting_date && (
                   <div className="flex items-center text-sm text-gray-500">
                     <Calendar className="h-4 w-4 ml-2" />
-                    <span style={{ fontFamily: 'Zain, sans-serif' }}>{formatDate(item.meeting_date)}</span>
+                    <span>{formatDate(item.meeting_date)}</span>
                   </div>
                 )}
 
                 {item.location && (
                   <div className="flex items-center text-sm text-gray-500">
                     <MapPin className="h-4 w-4 ml-2" />
-                    <span style={{ fontFamily: 'Zain, sans-serif' }}>{item.location}</span>
+                    <span>{item.location}</span>
                   </div>
                 )}
 
@@ -247,19 +250,19 @@ export default function FatehContentView({ content, lecturers, selectedType, sel
                   {item.video_url && (
                     <div className="flex items-center">
                       <Play className="h-4 w-4 ml-1" />
-                      <span style={{ fontFamily: 'Zain, sans-serif' }}>فيديو</span>
+                      <span>فيديو</span>
                     </div>
                   )}
                   {item.audio_url && (
                     <div className="flex items-center">
                       <Headphones className="h-4 w-4 ml-1" />
-                      <span style={{ fontFamily: 'Zain, sans-serif' }}>صوتي</span>
+                      <span>صوتي</span>
                     </div>
                   )}
                   {item.document_url && (
                     <div className="flex items-center">
                       <FileText className="h-4 w-4 ml-1" />
-                      <span style={{ fontFamily: 'Zain, sans-serif' }}>مستند</span>
+                      <span>مستند</span>
                     </div>
                   )}
                 </div>
@@ -268,7 +271,7 @@ export default function FatehContentView({ content, lecturers, selectedType, sel
               {/* Actions */}
               <div className="flex items-center justify-between">
                 <Link href={`/dashboard/fateh/detail?id=${item.id}`}>
-                  <Button variant="outline" size="sm" style={{ fontFamily: 'Zain, sans-serif' }}>
+                  <Button variant="outline" size="sm">
                     {getContentTypeIcon()}
                     <span className="ml-2">عرض التفاصيل</span>
                   </Button>
@@ -282,7 +285,7 @@ export default function FatehContentView({ content, lecturers, selectedType, sel
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => handleDelete(item.id)}
+                    onClick={() => setDeleteTarget(item)}
                     className="text-red-600 hover:text-red-700"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -297,14 +300,22 @@ export default function FatehContentView({ content, lecturers, selectedType, sel
       {filteredContent.length === 0 && (
         <div className="text-center py-12">
           <BookOpen className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <h3 className="text-lg font-medium text-gray-900 mb-2">
             لا يوجد محتوى في مسار فاتح
           </h3>
-          <p className="text-gray-500" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <p className="text-gray-500">
             لم يتم العثور على محتوى تطابق معايير البحث
           </p>
         </div>
       )}
+      <ConfirmDeleteDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        title="حذف المحتوى"
+        description={`هل أنت متأكد من حذف "${deleteTarget?.title}"؟`}
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   )
 }

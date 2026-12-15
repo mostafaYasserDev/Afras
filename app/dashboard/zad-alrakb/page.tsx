@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation"
 import DashboardLayout from "@/components/dashboard-layout"
 import CoursesListView from "@/components/courses-list-view"
 import { COLLECTIONS, listDocuments } from "@/lib/firebase/db"
-import { Loader2 } from "lucide-react"
+import { CardGridSkeleton } from "@/components/ui/motion"
 
 function ZadAlrakbContent() {
   const searchParams = useSearchParams()
@@ -44,26 +44,26 @@ function ZadAlrakbContent() {
   }, [])
 
   if (loading) {
-    return (
-      <div className="flex justify-center py-12">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    )
+    return <CardGridSkeleton count={4} />
   }
 
-  return <CoursesListView courses={courses} tracks={[]} selectedTrack={selectedTrack} />
+  return (
+    <CoursesListView
+      courses={courses}
+      tracks={[]}
+      selectedTrack={selectedTrack}
+      onDeleted={(id) => setCourses((prev) => prev.filter((c) => c.id !== id))}
+      onToggledPublish={(id, nextVal) =>
+        setCourses((prev) => prev.map((c) => (c.id === id ? { ...c, is_published: nextVal } : c)))
+      }
+    />
+  )
 }
 
 export default function ZadAlrakbPage() {
   return (
     <DashboardLayout>
-      <Suspense
-        fallback={
-          <div className="flex justify-center py-12">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          </div>
-        }
-      >
+      <Suspense fallback={<CardGridSkeleton count={4} />}>
         <ZadAlrakbContent />
       </Suspense>
     </DashboardLayout>

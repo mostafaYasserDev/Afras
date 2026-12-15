@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Loader2, LogIn } from "lucide-react"
+import { toast } from "sonner"
 
 export default function LoginForm() {
   const router = useRouter()
@@ -33,6 +34,7 @@ export default function LoginForm() {
     setLoading(true)
     try {
       await signInWithEmailAndPassword(auth, email.trim(), password)
+      toast.success("تم تسجيل الدخول بنجاح")
       router.replace("/dashboard")
     } catch (err: unknown) {
       console.error("Login error:", err)
@@ -74,11 +76,12 @@ export default function LoginForm() {
                   id="email"
                   name="email"
                   type="email"
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="admin@afras.com"
                   required
-                  className="bg-input border-border text-foreground placeholder:text-muted-foreground"
+                  className="rounded-xl"
                 />
               </div>
               <div className="space-y-2">
@@ -89,10 +92,11 @@ export default function LoginForm() {
                   id="password"
                   name="password"
                   type="password"
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="bg-input border-border text-foreground"
+                  className="rounded-xl"
                 />
               </div>
             </div>

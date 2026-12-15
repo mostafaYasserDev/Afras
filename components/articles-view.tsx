@@ -8,7 +8,9 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Plus, Search, FileText, User, Calendar, Star, Edit, Trash2, Eye } from "lucide-react"
 import Link from "next/link"
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog"
 import { COLLECTIONS, deleteDocument } from "@/lib/firebase/db"
+import { toast } from "sonner"
 
 interface Article {
   id: string
@@ -60,6 +62,8 @@ export default function ArticlesView({ articles, lecturers, tracks, selectedCate
   const [filterStatus, setFilterStatus] = useState("all")
   const [filterTrack, setFilterTrack] = useState(selectedTrack || "mortajez")
   const [filterType, setFilterType] = useState(selectedType || "all")
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; type: string; title: string } | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   const filteredArticles = articles.filter((article) => {
     const matchesSearch =
@@ -87,20 +91,20 @@ export default function ArticlesView({ articles, lecturers, tracks, selectedCate
   // Get unique categories
   const categories = Array.from(new Set(articles.map((article) => article.category).filter(Boolean)))
 
-  const handleDelete = async (id: string, type: string) => {
-    if (!confirm("هل أنت متأكد من حذف هذا المقال؟")) return
-
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return
+    setDeleting(true)
     try {
-      const col = type === "transcript" ? COLLECTIONS.MORTAJEZ_TRANSCRIPTS : COLLECTIONS.MORTAJEZ_ARTICLES
-      await deleteDocument(col, id)
-      if (onDeleted) {
-        onDeleted(id)
-      } else {
-        window.location.reload()
-      }
+      const col = deleteTarget.type === "transcript" ? COLLECTIONS.MORTAJEZ_TRANSCRIPTS : COLLECTIONS.MORTAJEZ_ARTICLES
+      await deleteDocument(col, deleteTarget.id)
+      toast.success(`تم حذف "${deleteTarget.title}"`)
+      onDeleted?.(deleteTarget.id)
+      setDeleteTarget(null)
     } catch (error) {
       console.error("Error deleting article:", error)
-      alert("حدث خطأ أثناء حذف المقال")
+      toast.error("حدث خطأ أثناء الحذف")
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -124,15 +128,15 @@ export default function ArticlesView({ articles, lecturers, tracks, selectedCate
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-4xl font-bold text-[#111812]" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <h1 className="text-4xl font-bold text-foreground">
             مجلة المرتجز
           </h1>
-          <p className="text-lg text-gray-600 mt-1" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <p className="text-lg text-gray-600 mt-1">
             إدارة المقالات والتفريغات (PDF/صور)
           </p>
         </div>
         <Link href="/dashboard/mortajez/add">
-          <Button className="bg-[#111812] hover:bg-[#111812]/90" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">
             <Plus className="h-4 w-4 ml-2" />
             إضافة محتوى جديد
           </Button>
@@ -149,12 +153,11 @@ export default function ArticlesView({ articles, lecturers, tracks, selectedCate
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pr-10 text-base"
-              style={{ fontFamily: 'Zain, sans-serif' }}
             />
           </div>
         </div>
         <Select value={filterType} onValueChange={setFilterType}>
-          <SelectTrigger className="w-full sm:w-[150px] text-base" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <SelectTrigger className="w-full sm:w-[150px] text-base">
             <SelectValue placeholder="النوع" />
           </SelectTrigger>
           <SelectContent>
@@ -164,7 +167,7 @@ export default function ArticlesView({ articles, lecturers, tracks, selectedCate
           </SelectContent>
         </Select>
         <Select value={filterCategory} onValueChange={setFilterCategory}>
-          <SelectTrigger className="w-full sm:w-[180px] text-base" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <SelectTrigger className="w-full sm:w-[180px] text-base">
             <SelectValue placeholder="الفئة" />
           </SelectTrigger>
           <SelectContent>
@@ -177,7 +180,7 @@ export default function ArticlesView({ articles, lecturers, tracks, selectedCate
           </SelectContent>
         </Select>
         <Select value={filterAuthor} onValueChange={setFilterAuthor}>
-          <SelectTrigger className="w-full sm:w-[180px] text-base" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <SelectTrigger className="w-full sm:w-[180px] text-base">
             <SelectValue placeholder="الكاتب" />
           </SelectTrigger>
           <SelectContent>
@@ -190,7 +193,7 @@ export default function ArticlesView({ articles, lecturers, tracks, selectedCate
           </SelectContent>
         </Select>
         <Select value={filterStatus} onValueChange={setFilterStatus}>
-          <SelectTrigger className="w-full sm:w-[150px] text-base" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <SelectTrigger className="w-full sm:w-[150px] text-base">
             <SelectValue placeholder="الحالة" />
           </SelectTrigger>
           <SelectContent>
@@ -209,7 +212,7 @@ export default function ArticlesView({ articles, lecturers, tracks, selectedCate
             <CardHeader>
               <div className="flex items-start justify-between">
                 <div className="flex-1">
-                  <CardTitle className="text-lg text-[#111812] line-clamp-2">{article.title}</CardTitle>
+                  <CardTitle className="text-lg text-foreground line-clamp-2">{article.title}</CardTitle>
                 </div>
                 <div className="flex items-center space-x-2 space-x-reverse">
                   <Badge variant="outline" className="text-xs">
@@ -235,18 +238,18 @@ export default function ArticlesView({ articles, lecturers, tracks, selectedCate
                 {article.lecturers && (
                   <div className="flex items-center text-sm text-gray-500">
                     <User className="h-4 w-4 ml-2" />
-                    <span style={{ fontFamily: 'Zain, sans-serif' }}>{article.lecturers.name}</span>
+                    <span>{article.lecturers.name}</span>
                   </div>
                 )}
                 <div className="flex items-center text-sm text-gray-500">
                   <Calendar className="h-4 w-4 ml-2" />
-                  <span style={{ fontFamily: 'Zain, sans-serif' }}>{formatDate(article.created_at)}</span>
+                  <span>{formatDate(article.created_at)}</span>
                 </div>
                 {article.article_type !== "article" ? (
                   article.file_url && (
                     <div className="flex items-center text-sm text-gray-500">
                       <FileText className="h-4 w-4 ml-2" />
-                      <span style={{ fontFamily: 'Zain, sans-serif' }}>
+                      <span>
                         {article.file_type?.toUpperCase()} - {article.file_size_mb} ميجابايت
                       </span>
                     </div>
@@ -287,7 +290,7 @@ export default function ArticlesView({ articles, lecturers, tracks, selectedCate
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => handleDelete(article.id, article.article_type)}
+                    onClick={() => setDeleteTarget({ id: article.id, type: article.article_type, title: article.title })}
                     className="text-red-600 hover:text-red-700"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -302,14 +305,22 @@ export default function ArticlesView({ articles, lecturers, tracks, selectedCate
       {filteredArticles.length === 0 && (
         <div className="text-center py-12">
           <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <h3 className="text-lg font-medium text-gray-900 mb-2">
             لا توجد محتويات في مجلة المرتجز
           </h3>
-          <p className="text-gray-500" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <p className="text-gray-500">
             لم يتم العثور على مقالات أو تفريغات تطابق معايير البحث
           </p>
         </div>
       )}
+      <ConfirmDeleteDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        title="تأكيد الحذف"
+        description={`هل أنت متأكد من حذف "${deleteTarget?.title}"؟`}
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   )
 }

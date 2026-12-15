@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge"
 import { ArrowRight, Save, Loader2, X, Plus } from "lucide-react"
 import Link from "next/link"
 import { COLLECTIONS, createDocument, updateDocument } from "@/lib/firebase/db"
+import { toast } from "sonner"
 
 interface Lecturer {
   id: string
@@ -114,10 +115,11 @@ export default function ArticleForm({ lecturers, tracks, article, mode, articleT
         await updateDocument(col, article.id, dataToSubmit)
       }
 
+      toast.success("تم حفظ المحتوى بنجاح")
       router.push("/dashboard/mortajez")
     } catch (error) {
       console.error("Error saving article:", error)
-      alert("حدث خطأ أثناء حفظ المحتوى")
+      toast.error("حدث خطأ أثناء حفظ المحتوى")
     } finally {
       setLoading(false)
     }
@@ -153,13 +155,13 @@ export default function ArticleForm({ lecturers, tracks, article, mode, articleT
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-[#111812]" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <h1 className="text-3xl font-bold text-foreground">
             {isTranscript 
               ? (mode === "add" ? "إضافة تفريغ جديد" : "تعديل التفريغ")
               : (mode === "add" ? "إضافة مقال جديد" : "تعديل المقال")
             }
           </h1>
-          <p className="text-gray-600 mt-1" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <p className="text-gray-600 mt-1">
             {isTranscript 
               ? (mode === "add" ? "إضافة تفريغ PDF أو صورة لمجلة المرتجز" : "تحديث التفريغ")
               : (mode === "add" ? "إنشاء مقال جديد لمجلة المرتجز" : "تحديث محتوى المقال")
@@ -167,7 +169,7 @@ export default function ArticleForm({ lecturers, tracks, article, mode, articleT
           </p>
         </div>
         <Link href="/dashboard/mortajez">
-          <Button variant="outline" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <Button variant="outline">
             <ArrowRight className="h-4 w-4 ml-2" />
             العودة لمجلة المرتجز
           </Button>
@@ -180,16 +182,16 @@ export default function ArticleForm({ lecturers, tracks, article, mode, articleT
           <div className="lg:col-span-2 space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle style={{ fontFamily: 'Zain, sans-serif' }}>
+                <CardTitle>
                   {isTranscript ? "المعلومات الأساسية للتفريغ" : "المعلومات الأساسية للمقال"}
                 </CardTitle>
-                <CardDescription style={{ fontFamily: 'Zain, sans-serif' }}>
+                <CardDescription>
                   {isTranscript ? "أدخل المعلومات الأساسية للتفريغ" : "أدخل المعلومات الأساسية للمقال"}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="title" style={{ fontFamily: 'Zain, sans-serif' }}>
+                  <Label htmlFor="title">
                     {isTranscript ? "عنوان التفريغ *" : "عنوان المقال *"}
                   </Label>
                   <Input
@@ -197,12 +199,11 @@ export default function ArticleForm({ lecturers, tracks, article, mode, articleT
                     value={formData.title}
                     onChange={(e) => handleInputChange("title", e.target.value)}
                     required
-                    style={{ fontFamily: 'Zain, sans-serif' }}
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="excerpt" style={{ fontFamily: 'Zain, sans-serif' }}>
+                  <Label htmlFor="excerpt">
                     {isTranscript ? "وصف التفريغ" : "ملخص المقال"}
                   </Label>
                   <Textarea
@@ -211,30 +212,27 @@ export default function ArticleForm({ lecturers, tracks, article, mode, articleT
                     onChange={(e) => handleInputChange("excerpt", e.target.value)}
                     rows={3}
                     placeholder={isTranscript ? "وصف مختصر للتفريغ" : "ملخص مختصر للمقال يظهر في قائمة المقالات"}
-                    style={{ fontFamily: 'Zain, sans-serif' }}
                   />
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="author" style={{ fontFamily: 'Zain, sans-serif' }}>الكاتب</Label>
+                    <Label htmlFor="author">الكاتب</Label>
                     <Input
                       id="author"
                       value={formData.author}
                       onChange={(e) => handleInputChange("author", e.target.value)}
                       placeholder="اكتب اسم الكاتب"
-                      style={{ fontFamily: 'Zain, sans-serif' }}
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="category" style={{ fontFamily: 'Zain, sans-serif' }}>الفئة</Label>
+                    <Label htmlFor="category">الفئة</Label>
                     <Input
                       id="category"
                       value={formData.category}
                       onChange={(e) => handleInputChange("category", e.target.value)}
                       placeholder="مثال: الأدب العربي، النقد الأدبي"
-                      style={{ fontFamily: 'Zain, sans-serif' }}
                     />
                   </div>
                 </div>
@@ -242,21 +240,20 @@ export default function ArticleForm({ lecturers, tracks, article, mode, articleT
                 {isTranscript && (
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="file_url" style={{ fontFamily: 'Zain, sans-serif' }}>رابط الملف *</Label>
+                      <Label htmlFor="file_url">رابط الملف *</Label>
                       <Input
                         id="file_url"
                         value={formData.file_url}
                         onChange={(e) => handleInputChange("file_url", e.target.value)}
                         placeholder="https://example.com/file.pdf"
                         required
-                        style={{ fontFamily: 'Zain, sans-serif' }}
                       />
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="file_type" style={{ fontFamily: 'Zain, sans-serif' }}>نوع الملف</Label>
+                      <Label htmlFor="file_type">نوع الملف</Label>
                       <Select value={formData.file_type} onValueChange={(value) => handleInputChange("file_type", value)}>
-                        <SelectTrigger style={{ fontFamily: 'Zain, sans-serif' }}>
+                        <SelectTrigger>
                           <SelectValue placeholder="اختر النوع" />
                         </SelectTrigger>
                         <SelectContent>
@@ -269,7 +266,7 @@ export default function ArticleForm({ lecturers, tracks, article, mode, articleT
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="file_size_mb" style={{ fontFamily: 'Zain, sans-serif' }}>حجم الملف (ميجابايت)</Label>
+                      <Label htmlFor="file_size_mb">حجم الملف (ميجابايت)</Label>
                       <Input
                         id="file_size_mb"
                         type="number"
@@ -278,7 +275,6 @@ export default function ArticleForm({ lecturers, tracks, article, mode, articleT
                         onChange={(e) => handleInputChange("file_size_mb", parseFloat(e.target.value) || 0)}
                         placeholder="0.00"
                         min="0"
-                        style={{ fontFamily: 'Zain, sans-serif' }}
                       />
                     </div>
                   </div>
@@ -286,13 +282,12 @@ export default function ArticleForm({ lecturers, tracks, article, mode, articleT
 
                 {!isTranscript && (
                   <div className="space-y-2">
-                    <Label htmlFor="featured_image_url" style={{ fontFamily: 'Zain, sans-serif' }}>رابط الصورة المميزة</Label>
+                    <Label htmlFor="featured_image_url">رابط الصورة المميزة</Label>
                     <Input
                       id="featured_image_url"
                       value={formData.featured_image_url}
                       onChange={(e) => handleInputChange("featured_image_url", e.target.value)}
                       placeholder="https://example.com/image.jpg"
-                      style={{ fontFamily: 'Zain, sans-serif' }}
                     />
                   </div>
                 )}
@@ -304,12 +299,12 @@ export default function ArticleForm({ lecturers, tracks, article, mode, articleT
             {!isTranscript && (
               <Card>
                 <CardHeader>
-                  <CardTitle style={{ fontFamily: 'Zain, sans-serif' }}>محتوى المقال</CardTitle>
-                  <CardDescription style={{ fontFamily: 'Zain, sans-serif' }}>أدخل المحتوى الكامل للمقال</CardDescription>
+                  <CardTitle>محتوى المقال</CardTitle>
+                  <CardDescription>أدخل المحتوى الكامل للمقال</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-2">
-                    <Label htmlFor="content" style={{ fontFamily: 'Zain, sans-serif' }}>المحتوى *</Label>
+                    <Label htmlFor="content">المحتوى *</Label>
                     <Textarea
                       id="content"
                       value={formData.content}
@@ -317,7 +312,6 @@ export default function ArticleForm({ lecturers, tracks, article, mode, articleT
                       rows={15}
                       placeholder="أدخل محتوى المقال هنا..."
                       required
-                      style={{ fontFamily: 'Zain, sans-serif' }}
                     />
                   </div>
                 </CardContent>
@@ -329,10 +323,10 @@ export default function ArticleForm({ lecturers, tracks, article, mode, articleT
           <div className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle style={{ fontFamily: 'Zain, sans-serif' }}>
+                <CardTitle>
                   {isTranscript ? "العلامات" : "العلامات"}
                 </CardTitle>
-                <CardDescription style={{ fontFamily: 'Zain, sans-serif' }}>
+                <CardDescription>
                   {isTranscript ? "أضف علامات لتصنيف التفريغ" : "أضف علامات لتصنيف المقال"}
                 </CardDescription>
               </CardHeader>
@@ -343,7 +337,6 @@ export default function ArticleForm({ lecturers, tracks, article, mode, articleT
                     onChange={(e) => setNewTag(e.target.value)}
                     onKeyPress={handleKeyPress}
                     placeholder="أدخل علامة جديدة"
-                    style={{ fontFamily: 'Zain, sans-serif' }}
                   />
                   <Button type="button" onClick={addTag} size="sm">
                     <Plus className="h-4 w-4" />
@@ -353,7 +346,7 @@ export default function ArticleForm({ lecturers, tracks, article, mode, articleT
                 <div className="flex flex-wrap gap-2">
                   {formData.tags.map((tag) => (
                     <Badge key={tag} variant="secondary" className="flex items-center space-x-1 space-x-reverse">
-                      <span style={{ fontFamily: 'Zain, sans-serif' }}>{tag}</span>
+                      <span>{tag}</span>
                       <button
                         type="button"
                         onClick={() => removeTag(tag)}
@@ -369,7 +362,7 @@ export default function ArticleForm({ lecturers, tracks, article, mode, articleT
 
             <Card>
               <CardHeader>
-                <CardTitle style={{ fontFamily: 'Zain, sans-serif' }}>
+                <CardTitle>
                   {isTranscript ? "إعدادات النشر" : "إعدادات النشر"}
                 </CardTitle>
               </CardHeader>
@@ -380,7 +373,7 @@ export default function ArticleForm({ lecturers, tracks, article, mode, articleT
                     checked={formData.is_featured}
                     onCheckedChange={(checked) => handleInputChange("is_featured", checked)}
                   />
-                  <Label htmlFor="is_featured" style={{ fontFamily: 'Zain, sans-serif' }}>
+                  <Label htmlFor="is_featured">
                     {isTranscript ? "تفريغ مميز" : "مقال مميز"}
                   </Label>
                 </div>
@@ -391,14 +384,14 @@ export default function ArticleForm({ lecturers, tracks, article, mode, articleT
                     checked={formData.is_published}
                     onCheckedChange={(checked) => handleInputChange("is_published", checked)}
                   />
-                  <Label htmlFor="is_published" style={{ fontFamily: 'Zain, sans-serif' }}>
+                  <Label htmlFor="is_published">
                     {isTranscript ? "نشر التفريغ" : "نشر المقال"}
                   </Label>
                 </div>
               </CardContent>
             </Card>
 
-            <Button type="submit" disabled={loading} className="w-full bg-[#111812] hover:bg-[#111812]/90" style={{ fontFamily: 'Zain, sans-serif' }}>
+            <Button type="submit" disabled={loading} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground">
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 ml-2 animate-spin" />

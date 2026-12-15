@@ -14,6 +14,7 @@ import { Switch } from "@/components/ui/switch"
 import { ArrowRight, Save, Loader2 } from "lucide-react"
 import Link from "next/link"
 import { COLLECTIONS, createDocument, updateDocument } from "@/lib/firebase/db"
+import { toast } from "sonner"
 
 interface Lecturer {
   id: string
@@ -73,10 +74,11 @@ export default function DiplomaForm({ lecturers, course, mode }: DiplomaFormProp
         await createDocument(COLLECTIONS.SPECIAL_DIPLOMAS, courseData)
       }
 
+      toast.success("تم حفظ الدبلومة بنجاح")
       router.push("/dashboard/diplomas")
     } catch (error) {
       console.error("Error saving course:", error)
-      alert("حدث خطأ أثناء حفظ الدبلومة")
+      toast.error("حدث خطأ أثناء حفظ الدبلومة")
     } finally {
       setIsLoading(false)
     }
@@ -87,15 +89,15 @@ export default function DiplomaForm({ lecturers, course, mode }: DiplomaFormProp
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-[#111812]" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <h1 className="text-3xl font-bold text-foreground">
             {mode === "add" ? "إضافة دبلومة جديدة" : "تعديل الدبلومة"}
           </h1>
-          <p className="text-gray-600 mt-1" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <p className="text-gray-600 mt-1">
             {mode === "add" ? "إنشاء دبلومة متخصصة جديدة" : "تحديث معلومات الدبلومة"}
           </p>
         </div>
         <Link href="/dashboard/diplomas">
-          <Button variant="outline" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <Button variant="outline">
             <ArrowRight className="h-4 w-4 ml-2" />
             العودة للدبلومات
           </Button>
@@ -105,8 +107,8 @@ export default function DiplomaForm({ lecturers, course, mode }: DiplomaFormProp
       {/* Form */}
       <Card>
         <CardHeader>
-          <CardTitle style={{ fontFamily: 'Zain, sans-serif' }}>معلومات الدبلومة</CardTitle>
-          <CardDescription style={{ fontFamily: 'Zain, sans-serif' }}>
+          <CardTitle>معلومات الدبلومة</CardTitle>
+          <CardDescription>
             أدخل تفاصيل الدبلومة المتخصصة
           </CardDescription>
         </CardHeader>
@@ -114,26 +116,24 @@ export default function DiplomaForm({ lecturers, course, mode }: DiplomaFormProp
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Basic Information */}
             <div className="space-y-2">
-              <Label htmlFor="title" style={{ fontFamily: 'Zain, sans-serif' }}>عنوان الدبلومة *</Label>
+              <Label htmlFor="title">عنوان الدبلومة *</Label>
               <Input
                 id="title"
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                 placeholder="أدخل عنوان الدبلومة"
                 required
-                style={{ fontFamily: 'Zain, sans-serif' }}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="description" style={{ fontFamily: 'Zain, sans-serif' }}>وصف الدبلومة</Label>
+              <Label htmlFor="description">وصف الدبلومة</Label>
               <Textarea
                 id="description"
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 placeholder="أدخل وصفاً مفصلاً للدبلومة"
                 rows={4}
-                style={{ fontFamily: 'Zain, sans-serif' }}
               />
             </div>
 
@@ -147,7 +147,7 @@ export default function DiplomaForm({ lecturers, course, mode }: DiplomaFormProp
                   checked={formData.is_published}
                   onCheckedChange={(checked) => setFormData({ ...formData, is_published: checked })}
                 />
-                <Label htmlFor="is_published" style={{ fontFamily: 'Zain, sans-serif' }}>نشر الدبلومة</Label>
+                <Label htmlFor="is_published">نشر الدبلومة</Label>
               </div>
 
               <div className="flex items-center space-x-2 space-x-reverse">
@@ -156,13 +156,13 @@ export default function DiplomaForm({ lecturers, course, mode }: DiplomaFormProp
                   checked={formData.is_featured}
                   onCheckedChange={(checked) => setFormData({ ...formData, is_featured: checked })}
                 />
-                <Label htmlFor="is_featured" style={{ fontFamily: 'Zain, sans-serif' }}>دبلومة مميزة</Label>
+                <Label htmlFor="is_featured">دبلومة مميزة</Label>
               </div>
             </div>
 
             {/* Submit Button */}
             <div className="flex justify-end">
-              <Button type="submit" disabled={isLoading} className="bg-[#111812] hover:bg-[#111812]/90">
+              <Button type="submit" disabled={isLoading} className="bg-primary hover:bg-primary/90 text-primary-foreground">
                 {isLoading ? (
                   <>
                     <Loader2 className="h-4 w-4 ml-2 animate-spin" />

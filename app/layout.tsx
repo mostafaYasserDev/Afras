@@ -2,6 +2,9 @@ import type React from "react"
 import type { Metadata } from "next"
 import { Zain } from "next/font/google"
 import "./globals.css"
+import { AuthProvider } from "@/components/auth-provider"
+import { ThemeProvider } from "@/components/theme-provider"
+import { Toaster } from "sonner"
 
 const zain = Zain({
   subsets: ["arabic", "latin"],
@@ -18,17 +21,20 @@ export const metadata: Metadata = {
   },
 }
 
-import { AuthProvider } from "@/components/auth-provider"
-
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
   return (
-    <html lang="ar" dir="rtl" className={zain.variable}>
+    <html lang="ar" dir="rtl" className={zain.variable} suppressHydrationWarning>
       <body className="font-sans antialiased">
-        <AuthProvider>{children}</AuthProvider>
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+          <AuthProvider>
+            {children}
+            <Toaster richColors position="top-center" dir="rtl" />
+          </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   )

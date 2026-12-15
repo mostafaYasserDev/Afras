@@ -8,7 +8,9 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Plus, Search, FileText, ImageIcon, Video, Music, Edit, Trash2 } from "lucide-react"
 import Link from "next/link"
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog"
 import { COLLECTIONS, deleteDocument } from "@/lib/firebase/db"
+import { toast } from "sonner"
 
 interface MediaItem {
   id: string
@@ -32,6 +34,8 @@ interface MediaLibraryViewProps {
 export default function MediaLibraryView({ mediaItems, selectedType, onDeleted }: MediaLibraryViewProps) {
   const [searchTerm, setSearchTerm] = useState("")
   const [filterType, setFilterType] = useState(selectedType || "all")
+  const [deleteTarget, setDeleteTarget] = useState<MediaItem | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   const filteredItems = mediaItems.filter((item) => {
     const matchesSearch =
@@ -74,19 +78,19 @@ export default function MediaLibraryView({ mediaItems, selectedType, onDeleted }
     }
   }
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("هل أنت متأكد من حذف هذا الملف؟")) return
-
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return
+    setDeleting(true)
     try {
-      await deleteDocument(COLLECTIONS.MEDIA_LIBRARY, id)
-      if (onDeleted) {
-        onDeleted(id)
-      } else {
-        window.location.reload()
-      }
+      await deleteDocument(COLLECTIONS.MEDIA_LIBRARY, deleteTarget.id)
+      toast.success(`تم حذف "${deleteTarget.title}"`)
+      onDeleted?.(deleteTarget.id)
+      setDeleteTarget(null)
     } catch (error) {
       console.error("Error deleting media item:", error)
-      alert("حدث خطأ أثناء حذف الملف")
+      toast.error("حدث خطأ أثناء حذف الملف")
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -95,11 +99,11 @@ export default function MediaLibraryView({ mediaItems, selectedType, onDeleted }
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-4xl font-bold text-[#111812]">المكتبة الإعلامية</h1>
+          <h1 className="text-4xl font-bold text-foreground">المكتبة الإعلامية</h1>
           <p className="text-lg text-gray-600 mt-1">إدارة الملفات الإعلامية والوسائط</p>
         </div>
         <Link href="/dashboard/media/add">
-          <Button className="bg-[#111812] hover:bg-[#111812]/90">
+          <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">
             <Plus className="h-4 w-4 ml-2" />
             إضافة ملف جديد
           </Button>
@@ -147,7 +151,7 @@ export default function MediaLibraryView({ mediaItems, selectedType, onDeleted }
                       <MediaIcon className="h-5 w-5 text-gray-500" />
                       <Badge variant="outline">{getMediaTypeLabel(itemType)}</Badge>
                     </div>
-                    <CardTitle className="text-lg text-[#111812] line-clamp-2">{item.title}</CardTitle>
+                    <CardTitle className="text-lg text-foreground line-clamp-2">{item.title}</CardTitle>
                     {item.description && (
                       <CardDescription className="line-clamp-2 mt-1">{item.description}</CardDescription>
                     )}
@@ -187,7 +191,7 @@ export default function MediaLibraryView({ mediaItems, selectedType, onDeleted }
                       </Button>
                     </Link>
                   </div>
-                  <Button variant="ghost" size="sm" onClick={() => handleDelete(item.id)} className="text-red-600 hover:text-red-700">
+                  <Button variant="ghost" size="sm" onClick={() => setDeleteTarget(item)} className="text-red-600 hover:text-red-700">
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
@@ -204,6 +208,14 @@ export default function MediaLibraryView({ mediaItems, selectedType, onDeleted }
           <p className="text-gray-500">لم يتم العثور على ملفات تطابق معايير البحث</p>
         </div>
       )}
+      <ConfirmDeleteDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        title="حذف الملف الإعلامي"
+        description={`هل أنت متأكد من حذف "${deleteTarget?.title}"؟`}
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   )
 }

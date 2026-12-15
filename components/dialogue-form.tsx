@@ -14,6 +14,7 @@ import { Switch } from "@/components/ui/switch"
 import { ArrowRight, Save, Loader2, Calendar } from "lucide-react"
 import Link from "next/link"
 import { COLLECTIONS, createDocument, updateDocument } from "@/lib/firebase/db"
+import { toast } from "sonner"
 
 interface Track {
   id: string
@@ -94,10 +95,11 @@ export default function DialogueForm({ session, mode, tracks = [], lecturers = [
         await updateDocument(COLLECTIONS.AJDAL_MEETINGS, session.id, sessionData)
       }
 
+      toast.success("تم حفظ اللقاء بنجاح")
       router.push("/dashboard/ajdal")
     } catch (error) {
       console.error("Error saving session:", error)
-      alert("حدث خطأ أثناء حفظ الجلسة")
+      toast.error("حدث خطأ أثناء حفظ اللقاء")
     } finally {
       setLoading(false)
     }
@@ -112,13 +114,13 @@ export default function DialogueForm({ session, mode, tracks = [], lecturers = [
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-[#111812]" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <h1 className="text-3xl font-bold text-foreground">
             {isAjdalMeeting 
               ? (mode === "add" ? "إضافة لقاء أجدل جديد" : "تعديل لقاء الأجدل")
               : (mode === "add" ? "إضافة جلسة حوارية جديدة" : "تعديل الجلسة الحوارية")
             }
           </h1>
-          <p className="text-gray-600 mt-1" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <p className="text-gray-600 mt-1">
             {isAjdalMeeting 
               ? (mode === "add" ? "إنشاء لقاء صوتي أو مرئي جديد مع تفريغ" : "تحديث معلومات لقاء الأجدل")
               : (mode === "add" ? "إنشاء جلسة حوارية جديدة" : "تحديث معلومات الجلسة الحوارية")
@@ -126,7 +128,7 @@ export default function DialogueForm({ session, mode, tracks = [], lecturers = [
           </p>
         </div>
         <Link href={isAjdalMeeting ? "/dashboard/ajdal" : "/dashboard/dialogue"}>
-          <Button variant="outline" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <Button variant="outline">
             <ArrowRight className="h-4 w-4 ml-2" />
             {isAjdalMeeting ? "العودة للقاءات الأجدل" : "العودة للحوارات"}
           </Button>
@@ -146,7 +148,7 @@ export default function DialogueForm({ session, mode, tracks = [], lecturers = [
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="title" style={{ fontFamily: 'Zain, sans-serif' }}>
+                  <Label htmlFor="title">
                     {isAjdalMeeting ? "عنوان اللقاء *" : "عنوان الجلسة *"}
                   </Label>
                   <Input
@@ -154,12 +156,11 @@ export default function DialogueForm({ session, mode, tracks = [], lecturers = [
                     value={formData.title}
                     onChange={(e) => handleInputChange("title", e.target.value)}
                     required
-                    style={{ fontFamily: 'Zain, sans-serif' }}
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="description" style={{ fontFamily: 'Zain, sans-serif' }}>
+                  <Label htmlFor="description">
                     {isAjdalMeeting ? "وصف اللقاء" : "وصف الجلسة"}
                   </Label>
                   <Textarea
@@ -168,13 +169,12 @@ export default function DialogueForm({ session, mode, tracks = [], lecturers = [
                     onChange={(e) => handleInputChange("description", e.target.value)}
                     rows={4}
                     placeholder={isAjdalMeeting ? "وصف مختصر للقاء الأجدل" : "وصف مختصر للجلسة الحوارية"}
-                    style={{ fontFamily: 'Zain, sans-serif' }}
                   />
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="meeting_date" style={{ fontFamily: 'Zain, sans-serif' }}>
+                    <Label htmlFor="meeting_date">
                       {isAjdalMeeting ? "تاريخ اللقاء" : "تاريخ الجلسة"}
                     </Label>
                     <Input
@@ -186,7 +186,7 @@ export default function DialogueForm({ session, mode, tracks = [], lecturers = [
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="location" style={{ fontFamily: 'Zain, sans-serif' }}>
+                    <Label htmlFor="location">
                       {isAjdalMeeting ? "مكان اللقاء" : "المكان"}
                     </Label>
                     <Input
@@ -194,16 +194,15 @@ export default function DialogueForm({ session, mode, tracks = [], lecturers = [
                       value={formData.location}
                       onChange={(e) => handleInputChange("location", e.target.value)}
                       placeholder="مثال: القاعة الرئيسية، المكتبة"
-                      style={{ fontFamily: 'Zain, sans-serif' }}
                     />
                   </div>
                 </div>
 
                 {isAjdalMeeting && lecturers.length > 0 && (
                   <div className="space-y-2">
-                    <Label htmlFor="lecturer" style={{ fontFamily: 'Zain, sans-serif' }}>المحاضر</Label>
+                    <Label htmlFor="lecturer">المحاضر</Label>
                     <Select value={formData.lecturer_id} onValueChange={(value) => handleInputChange("lecturer_id", value)}>
-                      <SelectTrigger style={{ fontFamily: 'Zain, sans-serif' }}>
+                      <SelectTrigger>
                         <SelectValue placeholder="اختر المحاضر" />
                       </SelectTrigger>
                       <SelectContent>
@@ -219,27 +218,25 @@ export default function DialogueForm({ session, mode, tracks = [], lecturers = [
 
                 {!isAjdalMeeting && (
                   <div className="space-y-2">
-                    <Label htmlFor="moderator" style={{ fontFamily: 'Zain, sans-serif' }}>المشرف على الجلسة</Label>
+                    <Label htmlFor="moderator">المشرف على الجلسة</Label>
                     <Input
                       id="moderator"
                       value={formData.moderator}
                       onChange={(e) => handleInputChange("moderator", e.target.value)}
                       placeholder="اسم المشرف على الجلسة"
-                      style={{ fontFamily: 'Zain, sans-serif' }}
                     />
                   </div>
                 )}
 
                 {!isAjdalMeeting && (
                   <div className="space-y-2">
-                    <Label htmlFor="participants" style={{ fontFamily: 'Zain, sans-serif' }}>المشاركون</Label>
+                    <Label htmlFor="participants">المشاركون</Label>
                     <Textarea
                       id="participants"
                       value={formData.participants}
                       onChange={(e) => handleInputChange("participants", e.target.value)}
                       rows={3}
                       placeholder="قائمة المشاركين في الجلسة الحوارية"
-                      style={{ fontFamily: 'Zain, sans-serif' }}
                     />
                   </div>
                 )}
@@ -256,19 +253,18 @@ export default function DialogueForm({ session, mode, tracks = [], lecturers = [
               <CardContent className="space-y-4">
                 {isAjdalMeeting && (
                   <div className="space-y-2">
-                    <Label htmlFor="video_url" style={{ fontFamily: 'Zain, sans-serif' }}>رابط الفيديو</Label>
+                    <Label htmlFor="video_url">رابط الفيديو</Label>
                     <Input
                       id="video_url"
                       value={formData.video_url}
                       onChange={(e) => handleInputChange("video_url", e.target.value)}
                       placeholder="https://example.com/video.mp4"
-                      style={{ fontFamily: 'Zain, sans-serif' }}
                     />
                   </div>
                 )}
 
                 <div className="space-y-2">
-                  <Label htmlFor="audio_url" style={{ fontFamily: 'Zain, sans-serif' }}>
+                  <Label htmlFor="audio_url">
                     {isAjdalMeeting ? "رابط التسجيل الصوتي" : "رابط التسجيل"}
                   </Label>
                   <Input
@@ -276,12 +272,11 @@ export default function DialogueForm({ session, mode, tracks = [], lecturers = [
                     value={formData.audio_url}
                     onChange={(e) => handleInputChange("audio_url", e.target.value)}
                     placeholder="https://example.com/audio.mp3"
-                    style={{ fontFamily: 'Zain, sans-serif' }}
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="transcript" style={{ fontFamily: 'Zain, sans-serif' }}>
+                  <Label htmlFor="transcript">
                     {isAjdalMeeting ? "تفريغ اللقاء" : "نص الجلسة"}
                   </Label>
                   <Textarea
@@ -290,7 +285,6 @@ export default function DialogueForm({ session, mode, tracks = [], lecturers = [
                     onChange={(e) => handleInputChange("transcript", e.target.value)}
                     rows={8}
                     placeholder={isAjdalMeeting ? "تفريغ كامل للقاء الأجدل" : "نص كامل للجلسة الحوارية"}
-                    style={{ fontFamily: 'Zain, sans-serif' }}
                   />
                 </div>
               </CardContent>
@@ -301,7 +295,7 @@ export default function DialogueForm({ session, mode, tracks = [], lecturers = [
           <div className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle style={{ fontFamily: 'Zain, sans-serif' }}>
+                <CardTitle>
                   {isAjdalMeeting ? "إعدادات اللقاء" : "إعدادات الجلسة"}
                 </CardTitle>
               </CardHeader>
@@ -312,7 +306,7 @@ export default function DialogueForm({ session, mode, tracks = [], lecturers = [
                     checked={formData.is_published}
                     onCheckedChange={(checked) => handleInputChange("is_published", checked)}
                   />
-                  <Label htmlFor="is_published" style={{ fontFamily: 'Zain, sans-serif' }}>
+                  <Label htmlFor="is_published">
                     {isAjdalMeeting ? "نشر اللقاء" : "نشر الجلسة"}
                   </Label>
                 </div>
@@ -321,17 +315,17 @@ export default function DialogueForm({ session, mode, tracks = [], lecturers = [
 
             <Card>
               <CardHeader>
-                <CardTitle style={{ fontFamily: 'Zain, sans-serif' }}>
+                <CardTitle>
                   {isAjdalMeeting ? "معاينة اللقاء" : "معاينة الجلسة"}
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
-                  <h3 className="font-semibold text-[#111812]" style={{ fontFamily: 'Zain, sans-serif' }}>
+                  <h3 className="font-semibold text-foreground">
                     {formData.title || (isAjdalMeeting ? "عنوان اللقاء" : "عنوان الجلسة")}
                   </h3>
                   {formData.description && (
-                    <p className="text-sm text-gray-600 mt-1 line-clamp-3" style={{ fontFamily: 'Zain, sans-serif' }}>
+                    <p className="text-sm text-gray-600 mt-1 line-clamp-3">
                       {formData.description}
                     </p>
                   )}
@@ -340,7 +334,7 @@ export default function DialogueForm({ session, mode, tracks = [], lecturers = [
                 {formData.meeting_date && (
                   <div className="flex items-center text-sm text-gray-500">
                     <Calendar className="h-4 w-4 ml-2" />
-                    <span style={{ fontFamily: 'Zain, sans-serif' }}>
+                    <span>
                       {new Date(formData.meeting_date).toLocaleDateString("ar-SA")}
                     </span>
                   </div>
@@ -348,13 +342,13 @@ export default function DialogueForm({ session, mode, tracks = [], lecturers = [
 
                 {formData.location && (
                   <div className="text-sm text-gray-500">
-                    <span style={{ fontFamily: 'Zain, sans-serif' }}>📍 {formData.location}</span>
+                    <span>📍 {formData.location}</span>
                   </div>
                 )}
 
                 {isAjdalMeeting && formData.lecturer_id && (
                   <div className="text-sm text-gray-500">
-                    <span style={{ fontFamily: 'Zain, sans-serif' }}>
+                    <span>
                       👤 المحاضر: {lecturers.find(l => l.id === formData.lecturer_id)?.name}
                     </span>
                   </div>
@@ -362,13 +356,13 @@ export default function DialogueForm({ session, mode, tracks = [], lecturers = [
 
                 {!isAjdalMeeting && formData.moderator && (
                   <div className="text-sm text-gray-500">
-                    <span style={{ fontFamily: 'Zain, sans-serif' }}>👤 المشرف: {formData.moderator}</span>
+                    <span>👤 المشرف: {formData.moderator}</span>
                   </div>
                 )}
               </CardContent>
             </Card>
 
-            <Button type="submit" disabled={loading} className="w-full bg-[#111812] hover:bg-[#111812]/90" style={{ fontFamily: 'Zain, sans-serif' }}>
+            <Button type="submit" disabled={loading} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground">
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 ml-2 animate-spin" />

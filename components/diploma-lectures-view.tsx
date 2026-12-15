@@ -8,7 +8,9 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Plus, Search, Edit, Trash2, Play, Headphones, BookOpen } from "lucide-react"
 import Link from "next/link"
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog"
 import { COLLECTIONS, deleteDocument } from "@/lib/firebase/db"
+import { toast } from "sonner"
 
 interface DiplomaLecturesViewProps {
   diploma: { id: string; title: string }
@@ -28,6 +30,8 @@ interface DiplomaLecturesViewProps {
 export default function DiplomaLecturesView({ diploma, lectures, onDeleted }: DiplomaLecturesViewProps) {
   const [searchTerm, setSearchTerm] = useState("")
   const [filterStatus, setFilterStatus] = useState("all")
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   const filteredLectures = lectures.filter((lecture) => {
     const matchesSearch = lecture.title.toLowerCase().includes(searchTerm.toLowerCase())
@@ -39,28 +43,28 @@ export default function DiplomaLecturesView({ diploma, lectures, onDeleted }: Di
     return matchesSearch && matchesStatus
   })
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("هل أنت متأكد من حذف هذه المحاضرة؟")) return
-
+  const handleConfirmDelete = async () => {
+    if (!deleteTargetId) return
+    setDeleting(true)
     try {
-      await deleteDocument(COLLECTIONS.SPECIAL_DIPLOMA_LECTURES, id)
-      if (onDeleted) {
-        onDeleted(id)
-      } else {
-        window.location.reload()
-      }
+      await deleteDocument(COLLECTIONS.SPECIAL_DIPLOMA_LECTURES, deleteTargetId)
+      toast.success("تم حذف المحاضرة")
+      onDeleted?.(deleteTargetId)
+      setDeleteTargetId(null)
     } catch (error) {
       console.error("Error deleting diploma lecture:", error)
-      alert("حدث خطأ أثناء حذف المحاضرة")
+      toast.error("حدث خطأ أثناء حذف المحاضرة")
+    } finally {
+      setDeleting(false)
     }
   }
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-[#111812]" style={{ fontFamily: 'Zain, sans-serif' }}>محاضرات الدبلومة</h2>
+        <h2 className="text-2xl font-bold text-foreground">محاضرات الدبلومة</h2>
         <Link href={`/dashboard/diplomas/lectures/add?diplomaId=${diploma.id}`}>
-          <Button className="bg-[#111812] hover:bg-[#111812]/90" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">
             <Plus className="h-4 w-4 ml-2" />
             إضافة محاضرة
           </Button>
@@ -76,12 +80,11 @@ export default function DiplomaLecturesView({ diploma, lectures, onDeleted }: Di
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pr-10 text-base"
-              style={{ fontFamily: 'Zain, sans-serif' }}
             />
           </div>
         </div>
         <Select value={filterStatus} onValueChange={setFilterStatus}>
-          <SelectTrigger className="w-full sm:w-[150px] text-base" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <SelectTrigger className="w-full sm:w-[150px] text-base">
             <SelectValue placeholder="الحالة" />
           </SelectTrigger>
           <SelectContent>
@@ -104,11 +107,11 @@ export default function DiplomaLecturesView({ diploma, lectures, onDeleted }: Di
                       {lecture.is_published ? "منشور" : "مسودة"}
                     </Badge>
                   </div>
-                  <h3 className="text-lg font-semibold text-[#111812] mb-2" style={{ fontFamily: 'Zain, sans-serif' }}>
+                  <h3 className="text-lg font-semibold text-foreground mb-2">
                     {lecture.title}
                   </h3>
                   {lecture.description && (
-                    <p className="text-sm text-gray-600 mb-3 line-clamp-2" style={{ fontFamily: 'Zain, sans-serif' }}>
+                    <p className="text-sm text-gray-600 mb-3 line-clamp-2">
                       {lecture.description}
                     </p>
                   )}
@@ -116,30 +119,30 @@ export default function DiplomaLecturesView({ diploma, lectures, onDeleted }: Di
                     {lecture.video_url && (
                       <div className="flex items-center">
                         <Play className="h-4 w-4 ml-1" />
-                        <span style={{ fontFamily: 'Zain, sans-serif' }}>فيديو</span>
+                        <span>فيديو</span>
                       </div>
                     )}
                     {lecture.audio_url && (
                       <div className="flex items-center">
                         <Headphones className="h-4 w-4 ml-1" />
-                        <span style={{ fontFamily: 'Zain, sans-serif' }}>صوتي</span>
+                        <span>صوتي</span>
                       </div>
                     )}
                     {lecture.transcript && (
                       <div className="flex items-center">
                         <BookOpen className="h-4 w-4 ml-1" />
-                        <span style={{ fontFamily: 'Zain, sans-serif' }}>تفريغ</span>
+                        <span>تفريغ</span>
                       </div>
                     )}
                   </div>
                 </div>
                 <div className="flex items-center space-x-2 space-x-reverse">
                   <Link href={`/dashboard/diplomas/lectures/edit?diplomaId=${diploma.id}&lectureId=${lecture.id}`}>
-                    <Button variant="outline" size="sm" style={{ fontFamily: 'Zain, sans-serif' }}>
+                    <Button variant="outline" size="sm">
                       <Edit className="h-4 w-4 ml-1" /> تعديل
                     </Button>
                   </Link>
-                  <Button variant="ghost" size="sm" onClick={() => handleDelete(lecture.id)} className="text-red-600 hover:text-red-700">
+                  <Button variant="ghost" size="sm" onClick={() => setDeleteTargetId(lecture.id)} className="text-red-600 hover:text-red-700">
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
@@ -152,10 +155,18 @@ export default function DiplomaLecturesView({ diploma, lectures, onDeleted }: Di
       {filteredLectures.length === 0 && (
         <div className="text-center py-12">
           <BookOpen className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2" style={{ fontFamily: 'Zain, sans-serif' }}>لا توجد محاضرات</h3>
-          <p className="text-gray-500" style={{ fontFamily: 'Zain, sans-serif' }}>لم يتم العثور على محاضرات لهذه الدبلومة</p>
+          <h3 className="text-lg font-medium text-gray-900 mb-2">لا توجد محاضرات</h3>
+          <p className="text-gray-500">لم يتم العثور على محاضرات لهذه الدبلومة</p>
         </div>
       )}
+      <ConfirmDeleteDialog
+        open={Boolean(deleteTargetId)}
+        onOpenChange={(open) => !open && setDeleteTargetId(null)}
+        title="حذف المحاضرة"
+        description="هل أنت متأكد من حذف هذه المحاضرة؟"
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   )
 }

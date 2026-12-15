@@ -1,14 +1,15 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Plus, Search, Users, BookOpen, FileText, Mail, Phone, Edit, Trash2 } from "lucide-react"
-import Link from "next/link"
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog"
+import { AppleCardMotion } from "@/components/ui/motion"
+import { Plus, Search, Users, Mail, Phone, Edit, Trash2, Eye } from "lucide-react"
 import { COLLECTIONS, deleteDocument } from "@/lib/firebase/db"
+import { toast } from "sonner"
 
 interface Lecturer {
   id: string
@@ -28,141 +29,156 @@ interface LecturersViewProps {
 
 export default function LecturersView({ lecturers, onDeleted }: LecturersViewProps) {
   const [searchTerm, setSearchTerm] = useState("")
+  const [deleteTarget, setDeleteTarget] = useState<Lecturer | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   const filteredLecturers = lecturers.filter((lecturer) => {
-    const matchesSearch =
-      (lecturer.name || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (lecturer.specialization || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (lecturer.bio || "").toLowerCase().includes(searchTerm.toLowerCase())
-
-    return matchesSearch
+    const q = searchTerm.toLowerCase()
+    return (
+      (lecturer.name || "").toLowerCase().includes(q) ||
+      (lecturer.specialization || "").toLowerCase().includes(q) ||
+      (lecturer.bio || "").toLowerCase().includes(q)
+    )
   })
 
-  const getInitials = (name: string) => {
-    return name
+  const getInitials = (name: string) =>
+    name
       .split(" ")
       .map((word) => word[0])
       .join("")
       .toUpperCase()
       .slice(0, 2)
-  }
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("هل أنت متأكد من حذف هذا المحاضر؟")) return
-
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return
+    setDeleting(true)
     try {
-      await deleteDocument(COLLECTIONS.LECTURERS, id)
-      if (onDeleted) {
-        onDeleted(id)
-      } else {
-        window.location.reload()
-      }
+      await deleteDocument(COLLECTIONS.LECTURERS, deleteTarget.id)
+      toast.success(`تم حذف المحاضر "${deleteTarget.name}"`)
+      if (onDeleted) onDeleted(deleteTarget.id)
+      setDeleteTarget(null)
     } catch (error) {
       console.error("Error deleting lecturer:", error)
-      alert("حدث خطأ أثناء حذف المحاضر")
+      toast.error("حدث خطأ أثناء حذف المحاضر")
+    } finally {
+      setDeleting(false)
     }
   }
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-4xl font-bold text-[#111812]" style={{ fontFamily: 'Zain, sans-serif' }}>المحاضرون</h1>
-          <p className="text-lg text-gray-600 mt-1" style={{ fontFamily: 'Zain, sans-serif' }}>إدارة المحاضرين والمدربين</p>
+          <h1 className="text-3xl font-bold">المحاضرون</h1>
+          <p className="text-muted-foreground mt-1">إدارة المحاضرين والمدربين والملفات الشخصية</p>
         </div>
         <Link href="/dashboard/lecturers/add">
-          <Button className="bg-[#111812] hover:bg-[#111812]/90" style={{ fontFamily: 'Zain, sans-serif' }}>
-            <Plus className="h-4 w-4 ml-2" />
+          <Button>
+            <Plus className="h-4 w-4 ml-1" />
             إضافة محاضر جديد
           </Button>
         </Link>
       </div>
 
-      {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-4">
-        <div className="flex-1">
-          <div className="relative">
-            <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-            <Input
-              placeholder="ابحث بالاسم أو التخصص..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pr-10 text-base"
-              style={{ fontFamily: 'Zain, sans-serif' }}
-            />
-          </div>
-        </div>
+      <div className="relative max-w-md">
+        <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground h-4 w-4" />
+        <Input
+          placeholder="ابحث بالاسم أو التخصص..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="pr-10 rounded-2xl bg-card"
+        />
       </div>
 
-      {/* Lecturers Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredLecturers.map((lecturer) => (
-          <Card key={lecturer.id} className="hover:shadow-lg transition-shadow">
-            <CardHeader className="pb-4">
-              <div className="flex items-start gap-4">
-                <Avatar className="w-16 h-16 flex-shrink-0">
-                  <AvatarImage src={lecturer.photo_url || "/placeholder.svg"} alt={lecturer.name} />
-                  <AvatarFallback className="bg-[#111812] text-white text-lg">
-                    {getInitials(lecturer.name)}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="flex-1 min-w-0">
-                  <CardTitle className="text-xl text-[#111812] truncate" style={{ fontFamily: 'Zain, sans-serif' }}>{lecturer.name}</CardTitle>
-                  <CardDescription className="text-base truncate" style={{ fontFamily: 'Zain, sans-serif' }}>{lecturer.specialization}</CardDescription>
+      {filteredLecturers.length === 0 ? (
+        <div className="ios-card p-12 text-center space-y-4">
+          <Users className="h-12 w-12 text-muted-foreground mx-auto" />
+          <div className="space-y-1">
+            <h3 className="text-lg font-semibold">لا يوجد محاضرون</h3>
+            <p className="text-sm text-muted-foreground">لم يتم العثور على محاضرين يطابقون معايير البحث</p>
+          </div>
+          <Link href="/dashboard/lecturers/add">
+            <Button size="sm">
+              <Plus className="h-4 w-4 ml-1" />
+              إضافة أول محاضر
+            </Button>
+          </Link>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filteredLecturers.map((lecturer, index) => (
+            <AppleCardMotion key={lecturer.id} index={index} className="ios-card p-5 flex flex-col justify-between gap-4">
+              <div className="space-y-3">
+                <div className="flex items-center gap-3.5">
+                  <Avatar className="h-14 w-14 ring-2 ring-primary/15">
+                    <AvatarImage src={lecturer.photo_url || "/placeholder.svg"} alt={lecturer.name} />
+                    <AvatarFallback className="bg-primary/10 text-primary font-bold">
+                      {getInitials(lecturer.name || "م")}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0">
+                    <h3 className="text-lg font-bold truncate">{lecturer.name}</h3>
+                    {lecturer.specialization && (
+                      <p className="text-sm text-primary font-medium truncate">{lecturer.specialization}</p>
+                    )}
+                  </div>
+                </div>
+
+                {lecturer.bio && <p className="text-sm text-muted-foreground line-clamp-2">{lecturer.bio}</p>}
+
+                <div className="space-y-1 text-xs text-muted-foreground">
+                  {lecturer.email && (
+                    <div className="flex items-center gap-2 truncate">
+                      <Mail className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{lecturer.email}</span>
+                    </div>
+                  )}
+                  {lecturer.phone && (
+                    <div className="flex items-center gap-2">
+                      <Phone className="h-3.5 w-3.5 shrink-0" />
+                      <span className="ltr">{lecturer.phone}</span>
+                    </div>
+                  )}
                 </div>
               </div>
-            </CardHeader>
-            <CardContent className="pt-0">
-              {lecturer.bio && (
-                <p className="text-sm text-gray-600 line-clamp-3 mb-4" style={{ fontFamily: 'Zain, sans-serif' }}>{lecturer.bio}</p>
-              )}
 
-              {/* Contact Info */}
-              <div className="space-y-2 mb-5">
-                {lecturer.email && (
-                  <div className="flex items-center text-sm text-gray-500">
-                    <Mail className="h-4 w-4 ml-2" />
-                    <span className="ltr" style={{ fontFamily: 'Zain, sans-serif' }}>{lecturer.email}</span>
-                  </div>
-                )}
-                {lecturer.phone && (
-                  <div className="flex items-center text-sm text-gray-500">
-                    <Phone className="h-4 w-4 ml-2" />
-                    <span className="ltr" style={{ fontFamily: 'Zain, sans-serif' }}>{lecturer.phone}</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Actions */}
-              <div className="flex items-center justify-between pt-3 border-t">
-                <Link href={`/dashboard/lecturers/edit?id=${lecturer.id}`}>
-                  <Button variant="outline" size="sm" className="px-3" style={{ fontFamily: 'Zain, sans-serif' }}>
-                    <Edit className="h-4 w-4 ml-2" />
-                    تعديل
-                  </Button>
-                </Link>
+              <div className="flex items-center justify-between pt-3 border-t border-border">
+                <div className="flex gap-2">
+                  <Link href={`/dashboard/lecturers/detail?id=${lecturer.id}`}>
+                    <Button variant="outline" size="sm">
+                      <Eye className="h-4 w-4 ml-1" />
+                      عرض
+                    </Button>
+                  </Link>
+                  <Link href={`/dashboard/lecturers/edit?id=${lecturer.id}`}>
+                    <Button variant="outline" size="sm">
+                      <Edit className="h-4 w-4 ml-1" />
+                      تعديل
+                    </Button>
+                  </Link>
+                </div>
                 <Button
                   variant="ghost"
-                  size="sm"
-                  onClick={() => handleDelete(lecturer.id)}
-                  className="text-red-600 hover:text-red-700"
+                  size="icon"
+                  onClick={() => setDeleteTarget(lecturer)}
+                  className="text-destructive hover:text-destructive hover:bg-destructive/10"
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {filteredLecturers.length === 0 && (
-        <div className="text-center py-12">
-          <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2" style={{ fontFamily: 'Zain, sans-serif' }}>لا يوجد محاضرون</h3>
-          <p className="text-gray-500" style={{ fontFamily: 'Zain, sans-serif' }}>لم يتم العثور على محاضرين يطابقون معايير البحث</p>
+            </AppleCardMotion>
+          ))}
         </div>
       )}
+
+      <ConfirmDeleteDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        title="حذف المحاضر"
+        description={`هل أنت متأكد من حذف المحاضر "${deleteTarget?.name}"؟`}
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   )
 }

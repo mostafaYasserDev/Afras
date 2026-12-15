@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge"
 import { ArrowRight, Save, Loader2, X, Plus, FileText, ImageIcon, Video, Music } from "lucide-react"
 import Link from "next/link"
 import { COLLECTIONS, createDocument, updateDocument } from "@/lib/firebase/db"
+import { toast } from "sonner"
 
 interface MediaItem {
   id?: string
@@ -106,9 +107,10 @@ export default function MediaForm({ mediaItem, mode }: MediaFormProps) {
       }
 
       router.push("/dashboard/media")
+      toast.success("تم حفظ الملف بنجاح")
     } catch (error) {
       console.error("Error saving media item:", error)
-      alert("حدث خطأ أثناء حفظ الملف")
+      toast.error("حدث خطأ أثناء حفظ الملف")
     } finally {
       setLoading(false)
     }
@@ -148,7 +150,7 @@ export default function MediaForm({ mediaItem, mode }: MediaFormProps) {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-[#111812]">{mode === "add" ? "إضافة ملف جديد" : "تعديل الملف"}</h1>
+          <h1 className="text-3xl font-bold text-foreground">{mode === "add" ? "إضافة ملف جديد" : "تعديل الملف"}</h1>
           <p className="text-gray-600 mt-1">{mode === "add" ? "إضافة ملف إعلامي جديد للمكتبة" : "تحديث معلومات الملف"}</p>
         </div>
         <Link href="/dashboard/media">
@@ -193,7 +195,7 @@ export default function MediaForm({ mediaItem, mode }: MediaFormProps) {
                       <label key={value} className="flex items-center gap-2 text-sm cursor-pointer select-none">
                         <input
                           type="checkbox"
-                          className="accent-[#111812]"
+                          className="accent-primary"
                           checked={selectedTypes.includes(value)}
                           onChange={() => toggleType(value)}
                         />
@@ -297,7 +299,7 @@ export default function MediaForm({ mediaItem, mode }: MediaFormProps) {
                     return <IconComp className="h-8 w-8 text-gray-500" />
                   })()}
                   <div>
-                    <h3 className="font-semibold text-[#111812]">{formData.title || "عنوان الملف"}</h3>
+                    <h3 className="font-semibold text-foreground">{formData.title || "عنوان الملف"}</h3>
                     <p className="text-sm text-gray-600">{selectedTypes.length > 0 ? "أنواع متعددة" : "نوع واحد"}</p>
                   </div>
                 </div>
@@ -305,7 +307,7 @@ export default function MediaForm({ mediaItem, mode }: MediaFormProps) {
               </CardContent>
             </Card>
 
-            <Button type="submit" disabled={loading} className="w-full bg-[#111812] hover:bg-[#111812]/90">
+            <Button type="submit" disabled={loading} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground">
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 ml-2 animate-spin" />

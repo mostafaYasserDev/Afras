@@ -57,7 +57,7 @@ function DiplomaDetailContent() {
           </Button>
         </Link>
         <Link href={`/dashboard/diplomas/edit?id=${diploma.id}`}>
-          <Button className="bg-[#111812] hover:bg-[#111812]/90" size="sm">
+          <Button className="bg-primary hover:bg-primary/90 text-primary-foreground" size="sm">
             <Edit className="h-4 w-4 ml-2" />
             تعديل الدبلومة
           </Button>

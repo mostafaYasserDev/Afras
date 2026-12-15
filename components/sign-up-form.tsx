@@ -118,11 +118,12 @@ export default function SignUpForm() {
                     id="name"
                     name="name"
                     type="text"
+                    autoComplete="name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="أدخل اسمك الكامل"
                     required
-                    className="bg-input border-border text-foreground placeholder:text-muted-foreground"
+                    className="rounded-xl"
                   />
                 </div>
                 <div className="space-y-2">
@@ -133,11 +134,12 @@ export default function SignUpForm() {
                     id="email"
                     name="email"
                     type="email"
+                    autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="admin@afras.com"
                     required
-                    className="bg-input border-border text-foreground placeholder:text-muted-foreground"
+                    className="rounded-xl"
                   />
                 </div>
                 <div className="space-y-2">
@@ -148,10 +150,11 @@ export default function SignUpForm() {
                     id="password"
                     name="password"
                     type="password"
+                    autoComplete="new-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    className="bg-input border-border text-foreground"
+                    className="rounded-xl"
                   />
                 </div>
                 <div className="space-y-2">
@@ -162,10 +165,11 @@ export default function SignUpForm() {
                     id="confirmPassword"
                     name="confirmPassword"
                     type="password"
+                    autoComplete="new-password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     required
-                    className="bg-input border-border text-foreground"
+                    className="rounded-xl"
                   />
                 </div>
               </div>

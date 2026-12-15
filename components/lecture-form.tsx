@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ArrowRight, Save, Loader2 } from "lucide-react"
 import Link from "next/link"
 import { COLLECTIONS, createDocument, updateDocument } from "@/lib/firebase/db"
+import { toast } from "sonner"
 
 interface Course {
   id: string
@@ -64,7 +65,7 @@ export default function LectureForm({
     transcript: lecture?.transcript || "",
     transcript_file_url: (lecture as any)?.transcript_file_url || "",
     lecturer_id: (lecture as any)?.lecturer_id || "",
-    duration_minutes: undefined,
+    duration_minutes: lecture?.duration_minutes ?? 0,
     order_number: (lecture as any)?.order_number || 0,
     is_published: lecture?.is_published || false,
   })
@@ -89,14 +90,16 @@ export default function LectureForm({
 
       if (mode === "edit" && lecture?.id) {
         await updateDocument(collectionName, lecture.id, lectureData)
+        toast.success("تم تحديث المحاضرة بنجاح")
       } else {
         await createDocument(collectionName, lectureData)
+        toast.success("تم إضافة المحاضرة بنجاح")
       }
 
       router.push(targetReturnHref)
     } catch (error) {
       console.error("Error saving lecture:", error)
-      alert("حدث خطأ أثناء حفظ المحاضرة")
+      toast.error("حدث خطأ أثناء حفظ المحاضرة")
     } finally {
       setIsLoading(false)
     }
@@ -107,15 +110,15 @@ export default function LectureForm({
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-[#111812]" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <h1 className="text-3xl font-bold text-foreground">
             {mode === "add" ? "إضافة محاضرة جديدة" : "تعديل المحاضرة"}
           </h1>
-          <p className="text-gray-600 mt-1" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <p className="text-gray-600 mt-1">
             {course.title}
           </p>
         </div>
         <Link href={targetReturnHref}>
-          <Button variant="outline" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <Button variant="outline">
             <ArrowRight className="h-4 w-4 ml-2" />
             العودة للمحاضرات
           </Button>
@@ -125,8 +128,8 @@ export default function LectureForm({
       {/* Form */}
       <Card>
         <CardHeader>
-          <CardTitle style={{ fontFamily: 'Zain, sans-serif' }}>معلومات المحاضرة</CardTitle>
-          <CardDescription style={{ fontFamily: 'Zain, sans-serif' }}>
+          <CardTitle>معلومات المحاضرة</CardTitle>
+          <CardDescription>
             أدخل تفاصيل المحاضرة مع الروابط والتفريغ
           </CardDescription>
         </CardHeader>
@@ -135,19 +138,18 @@ export default function LectureForm({
             {/* Basic Information */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <Label htmlFor="title" style={{ fontFamily: 'Zain, sans-serif' }}>عنوان المحاضرة *</Label>
+                <Label htmlFor="title">عنوان المحاضرة *</Label>
                 <Input
                   id="title"
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                   placeholder="أدخل عنوان المحاضرة"
                   required
-                  style={{ fontFamily: 'Zain, sans-serif' }}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="order_number" style={{ fontFamily: 'Zain, sans-serif' }}>ترتيب المحاضرة</Label>
+                <Label htmlFor="order_number">ترتيب المحاضرة</Label>
                 <Input
                   id="order_number"
                   type="number"
@@ -155,51 +157,59 @@ export default function LectureForm({
                   onChange={(e) => setFormData({ ...formData, order_number: parseInt(e.target.value) || 0 })}
                   placeholder="0"
                   min="0"
-                  style={{ fontFamily: 'Zain, sans-serif' }}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="duration_minutes">المدة (بالدقائق)</Label>
+                <Input
+                  id="duration_minutes"
+                  type="number"
+                  min="0"
+                  value={formData.duration_minutes}
+                  onChange={(e) => setFormData({ ...formData, duration_minutes: parseInt(e.target.value) || 0 })}
+                  placeholder="0"
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="description" style={{ fontFamily: 'Zain, sans-serif' }}>وصف المحاضرة</Label>
+              <Label htmlFor="description">وصف المحاضرة</Label>
               <Textarea
                 id="description"
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 placeholder="أدخل وصفاً مختصراً للمحاضرة"
                 rows={3}
-                style={{ fontFamily: 'Zain, sans-serif' }}
               />
             </div>
 
             {/* Media URLs */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <Label htmlFor="video_url" style={{ fontFamily: 'Zain, sans-serif' }}>رابط الفيديو</Label>
+                <Label htmlFor="video_url">رابط الفيديو</Label>
                 <Input
                   id="video_url"
                   value={formData.video_url}
                   onChange={(e) => setFormData({ ...formData, video_url: e.target.value })}
                   placeholder="https://example.com/video.mp4"
-                  style={{ fontFamily: 'Zain, sans-serif' }}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="audio_url" style={{ fontFamily: 'Zain, sans-serif' }}>رابط التسجيل الصوتي</Label>
+                <Label htmlFor="audio_url">رابط التسجيل الصوتي</Label>
                 <Input
                   id="audio_url"
                   value={formData.audio_url}
                   onChange={(e) => setFormData({ ...formData, audio_url: e.target.value })}
                   placeholder="https://example.com/audio.mp3"
-                  style={{ fontFamily: 'Zain, sans-serif' }}
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <Label htmlFor="lecturer_id" style={{ fontFamily: 'Zain, sans-serif' }}>محاضر المحاضرة *</Label>
+                <Label htmlFor="lecturer_id">محاضر المحاضرة *</Label>
                 <Select value={formData.lecturer_id} onValueChange={(value) => setFormData({ ...formData, lecturer_id: value })}>
                   <SelectTrigger>
                     <SelectValue placeholder="اختر المحاضر" />
@@ -216,14 +226,13 @@ export default function LectureForm({
             {/* removed duration field per requirements */}
 
             <div className="space-y-2">
-              <Label htmlFor="transcript" style={{ fontFamily: 'Zain, sans-serif' }}>تفريغ المحاضرة</Label>
+              <Label htmlFor="transcript">تفريغ المحاضرة</Label>
               <Textarea
                 id="transcript"
                 value={formData.transcript}
                 onChange={(e) => setFormData({ ...formData, transcript: e.target.value })}
                 placeholder="أدخل تفريغ المحاضرة النصي"
                 rows={8}
-                style={{ fontFamily: 'Zain, sans-serif' }}
               />
             </div>
 
@@ -234,12 +243,12 @@ export default function LectureForm({
                 checked={formData.is_published}
                 onCheckedChange={(checked) => setFormData({ ...formData, is_published: checked })}
               />
-              <Label htmlFor="is_published" style={{ fontFamily: 'Zain, sans-serif' }}>نشر المحاضرة</Label>
+              <Label htmlFor="is_published">نشر المحاضرة</Label>
             </div>
 
             {/* Submit Button */}
             <div className="flex justify-end">
-              <Button type="submit" disabled={isLoading} className="bg-[#111812] hover:bg-[#111812]/90">
+              <Button type="submit" disabled={isLoading} className="bg-primary hover:bg-primary/90 text-primary-foreground">
                 {isLoading ? (
                   <>
                     <Loader2 className="h-4 w-4 ml-2 animate-spin" />

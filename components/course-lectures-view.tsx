@@ -8,7 +8,9 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Plus, Search, BookOpen, Clock, Eye, Edit, Trash2, ArrowRight, Play, Headphones } from "lucide-react"
 import Link from "next/link"
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog"
 import { COLLECTIONS, deleteDocument } from "@/lib/firebase/db"
+import { toast } from "sonner"
 
 interface Course {
   id: string
@@ -40,6 +42,8 @@ interface CourseLecturesViewProps {
 export default function CourseLecturesView({ course, lectures, onDeleted }: CourseLecturesViewProps) {
   const [searchTerm, setSearchTerm] = useState("")
   const [filterStatus, setFilterStatus] = useState("all")
+  const [deleteTarget, setDeleteTarget] = useState<Lecture | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   const filteredLectures = lectures.filter((lecture) => {
     const matchesSearch = lecture.title.toLowerCase().includes(searchTerm.toLowerCase())
@@ -51,19 +55,21 @@ export default function CourseLecturesView({ course, lectures, onDeleted }: Cour
     return matchesSearch && matchesStatus
   })
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("هل أنت متأكد من حذف هذه المحاضرة؟")) return
-
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return
+    setDeleting(true)
     try {
-      await deleteDocument(COLLECTIONS.ZAD_LECTURES, id)
+      await deleteDocument(COLLECTIONS.ZAD_LECTURES, deleteTarget.id)
+      toast.success(`تم حذف المحاضرة "${deleteTarget.title}"`)
       if (onDeleted) {
-        onDeleted(id)
-      } else {
-        window.location.reload()
+        onDeleted(deleteTarget.id)
       }
+      setDeleteTarget(null)
     } catch (error) {
       console.error("Error deleting lecture:", error)
-      alert("حدث خطأ أثناء حذف المحاضرة")
+      toast.error("حدث خطأ أثناء حذف المحاضرة")
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -78,22 +84,22 @@ export default function CourseLecturesView({ course, lectures, onDeleted }: Cour
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-4xl font-bold text-[#111812]" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <h1 className="text-4xl font-bold text-foreground">
             محاضرات الدورة
           </h1>
-          <p className="text-lg text-gray-600 mt-1" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <p className="text-lg text-gray-600 mt-1">
             {course.title}
           </p>
         </div>
         <div className="flex space-x-2 space-x-reverse">
           <Link href={`/dashboard/zad-alrakb/edit?id=${course.id}`}>
-            <Button variant="outline" style={{ fontFamily: 'Zain, sans-serif' }}>
+            <Button variant="outline">
               <Edit className="h-4 w-4 ml-2" />
               تعديل الدورة
             </Button>
           </Link>
           <Link href={`/dashboard/zad-alrakb/lectures/add?courseId=${course.id}`}>
-            <Button className="bg-[#111812] hover:bg-[#111812]/90" style={{ fontFamily: 'Zain, sans-serif' }}>
+            <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">
               <Plus className="h-4 w-4 ml-2" />
               إضافة محاضرة
             </Button>
@@ -106,8 +112,8 @@ export default function CourseLecturesView({ course, lectures, onDeleted }: Cour
         <CardContent className="pt-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="text-center">
-              <p className="text-sm text-gray-500" style={{ fontFamily: 'Zain, sans-serif' }}>عدد المحاضرات</p>
-              <p className="text-base font-semibold text-[#111812]" style={{ fontFamily: 'Zain, sans-serif' }}>
+              <p className="text-sm text-gray-500">عدد المحاضرات</p>
+              <p className="text-base font-semibold text-foreground">
                 {lectures.length}
               </p>
             </div>
@@ -125,12 +131,11 @@ export default function CourseLecturesView({ course, lectures, onDeleted }: Cour
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pr-10 text-base"
-              style={{ fontFamily: 'Zain, sans-serif' }}
             />
           </div>
         </div>
         <Select value={filterStatus} onValueChange={setFilterStatus}>
-          <SelectTrigger className="w-full sm:w-[150px] text-base" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <SelectTrigger className="w-full sm:w-[150px] text-base">
             <SelectValue placeholder="الحالة" />
           </SelectTrigger>
           <SelectContent>
@@ -156,11 +161,11 @@ export default function CourseLecturesView({ course, lectures, onDeleted }: Cour
                       {lecture.is_published ? "منشور" : "مسودة"}
                     </Badge>
                   </div>
-                  <h3 className="text-lg font-semibold text-[#111812] mb-2" style={{ fontFamily: 'Zain, sans-serif' }}>
+                  <h3 className="text-lg font-semibold text-foreground mb-2">
                     {lecture.title}
                   </h3>
                   {lecture.description && (
-                    <p className="text-sm text-gray-600 mb-3 line-clamp-2" style={{ fontFamily: 'Zain, sans-serif' }}>
+                    <p className="text-sm text-gray-600 mb-3 line-clamp-2">
                       {lecture.description}
                     </p>
                   )}
@@ -170,19 +175,19 @@ export default function CourseLecturesView({ course, lectures, onDeleted }: Cour
                     {lecture.video_url && (
                       <div className="flex items-center">
                         <Play className="h-4 w-4 ml-1" />
-                        <span style={{ fontFamily: 'Zain, sans-serif' }}>فيديو</span>
+                        <span>فيديو</span>
                       </div>
                     )}
                     {lecture.audio_url && (
                       <div className="flex items-center">
                         <Headphones className="h-4 w-4 ml-1" />
-                        <span style={{ fontFamily: 'Zain, sans-serif' }}>صوتي</span>
+                        <span>صوتي</span>
                       </div>
                     )}
                     {(lecture.transcript || lecture.transcript_file_url) && (
                       <div className="flex items-center">
                         <BookOpen className="h-4 w-4 ml-1" />
-                        <span style={{ fontFamily: 'Zain, sans-serif' }}>{lecture.transcript_file_url ? "تفريغ ملف" : "تفريغ نصي"}</span>
+                        <span>{lecture.transcript_file_url ? "تفريغ ملف" : "تفريغ نصي"}</span>
                       </div>
                     )}
                     
@@ -192,7 +197,7 @@ export default function CourseLecturesView({ course, lectures, onDeleted }: Cour
                 {/* Actions */}
                 <div className="flex items-center space-x-2 space-x-reverse">
                   <Link href={`/dashboard/zad-alrakb/lectures/edit?courseId=${course.id}&lectureId=${lecture.id}`}>
-                    <Button variant="outline" size="sm" style={{ fontFamily: 'Zain, sans-serif' }}>
+                    <Button variant="outline" size="sm">
                       <Edit className="h-4 w-4 ml-1" />
                       تعديل
                     </Button>
@@ -200,7 +205,7 @@ export default function CourseLecturesView({ course, lectures, onDeleted }: Cour
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => handleDelete(lecture.id)}
+                    onClick={() => setDeleteTarget(lecture)}
                     className="text-red-600 hover:text-red-700"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -215,14 +220,23 @@ export default function CourseLecturesView({ course, lectures, onDeleted }: Cour
       {filteredLectures.length === 0 && (
         <div className="text-center py-12">
           <BookOpen className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <h3 className="text-lg font-medium text-gray-900 mb-2">
             لا توجد محاضرات
           </h3>
-          <p className="text-gray-500" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <p className="text-gray-500">
             لم يتم العثور على محاضرات تطابق معايير البحث
           </p>
         </div>
       )}
+
+      <ConfirmDeleteDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        title="حذف المحاضرة"
+        description={`هل أنت متأكد من حذف المحاضرة "${deleteTarget?.title}"؟`}
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   )
 }

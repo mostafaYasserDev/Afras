@@ -8,7 +8,9 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Plus, Search, MessageSquare, Calendar, MapPin, Users, Edit, Trash2, FileText } from "lucide-react"
 import Link from "next/link"
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog"
 import { COLLECTIONS, deleteDocument } from "@/lib/firebase/db"
+import { toast } from "sonner"
 
 interface DialogueSession {
   id: string
@@ -45,6 +47,8 @@ export default function DialogueSessionsView({ sessions, tracks, selectedStatus,
   const [searchTerm, setSearchTerm] = useState("")
   const [filterStatus, setFilterStatus] = useState(selectedStatus || "all")
   const [filterTrack, setFilterTrack] = useState(selectedTrack || "all")
+  const [deleteTarget, setDeleteTarget] = useState<DialogueSession | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   const filteredSessions = sessions.filter((session) => {
     const matchesSearch =
@@ -61,19 +65,19 @@ export default function DialogueSessionsView({ sessions, tracks, selectedStatus,
 
   const getStatusColor = (published: boolean) => (published ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800")
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("هل أنت متأكد من حذف هذه الجلسة الحوارية؟")) return
-
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return
+    setDeleting(true)
     try {
-      await deleteDocument(COLLECTIONS.AJDAL_MEETINGS, id)
-      if (onDeleted) {
-        onDeleted(id)
-      } else {
-        window.location.reload()
-      }
+      await deleteDocument(COLLECTIONS.AJDAL_MEETINGS, deleteTarget.id)
+      toast.success(`تم حذف اللقاء "${deleteTarget.title}"`)
+      onDeleted?.(deleteTarget.id)
+      setDeleteTarget(null)
     } catch (error) {
       console.error("Error deleting dialogue session:", error)
-      alert("حدث خطأ أثناء حذف الجلسة")
+      toast.error("حدث خطأ أثناء حذف اللقاء")
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -98,15 +102,15 @@ export default function DialogueSessionsView({ sessions, tracks, selectedStatus,
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-4xl font-bold text-[#111812]" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <h1 className="text-4xl font-bold text-foreground">
             لقاءات الأجدل
           </h1>
-          <p className="text-lg text-gray-600 mt-1" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <p className="text-lg text-gray-600 mt-1">
             إدارة اللقاءات الصوتية والمرئية مع التفريغات
           </p>
         </div>
         <Link href="/dashboard/ajdal/add">
-          <Button className="bg-[#111812] hover:bg-[#111812]/90" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">
             <Plus className="h-4 w-4 ml-2" />
             إضافة لقاء جديد
           </Button>
@@ -123,12 +127,11 @@ export default function DialogueSessionsView({ sessions, tracks, selectedStatus,
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pr-10 text-base"
-              style={{ fontFamily: 'Zain, sans-serif' }}
             />
           </div>
         </div>
         <Select value={filterTrack} onValueChange={setFilterTrack}>
-          <SelectTrigger className="w-full sm:w-[150px] text-base" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <SelectTrigger className="w-full sm:w-[150px] text-base">
             <SelectValue placeholder="النوع" />
           </SelectTrigger>
           <SelectContent>
@@ -136,7 +139,7 @@ export default function DialogueSessionsView({ sessions, tracks, selectedStatus,
           </SelectContent>
         </Select>
         <Select value={filterStatus} onValueChange={setFilterStatus}>
-          <SelectTrigger className="w-full sm:w-[150px] text-base" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <SelectTrigger className="w-full sm:w-[150px] text-base">
             <SelectValue placeholder="الحالة" />
           </SelectTrigger>
           <SelectContent>
@@ -154,7 +157,7 @@ export default function DialogueSessionsView({ sessions, tracks, selectedStatus,
             <CardHeader>
               <div className="flex items-start justify-between">
                 <div className="flex-1">
-                  <CardTitle className="text-lg text-[#111812] line-clamp-2">{session.title}</CardTitle>
+                  <CardTitle className="text-lg text-foreground line-clamp-2">{session.title}</CardTitle>
                 </div>
                 <div className="flex items-center space-x-2 space-x-reverse">
                   <Badge className={getStatusColor(session.is_published)}>{getStatusLabel(session.is_published)}</Badge>
@@ -210,7 +213,7 @@ export default function DialogueSessionsView({ sessions, tracks, selectedStatus,
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => handleDelete(session.id)}
+                    onClick={() => setDeleteTarget(session)}
                     className="text-red-600 hover:text-red-700"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -225,10 +228,18 @@ export default function DialogueSessionsView({ sessions, tracks, selectedStatus,
       {filteredSessions.length === 0 && (
         <div className="text-center py-12">
           <MessageSquare className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2" style={{ fontFamily: 'Zain, sans-serif' }}>لا توجد لقاءات أجدل</h3>
-          <p className="text-gray-500" style={{ fontFamily: 'Zain, sans-serif' }}>لم يتم العثور على لقاءات أجدل تطابق معايير البحث</p>
+          <h3 className="text-lg font-medium text-gray-900 mb-2">لا توجد لقاءات أجدل</h3>
+          <p className="text-gray-500">لم يتم العثور على لقاءات أجدل تطابق معايير البحث</p>
         </div>
       )}
+      <ConfirmDeleteDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        title="حذف اللقاء"
+        description={`هل أنت متأكد من حذف اللقاء "${deleteTarget?.title}"؟`}
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   )
 }

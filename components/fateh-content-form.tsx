@@ -14,6 +14,7 @@ import { Switch } from "@/components/ui/switch"
 import { ArrowRight, Save, Loader2 } from "lucide-react"
 import Link from "next/link"
 import { COLLECTIONS, createDocument, updateDocument } from "@/lib/firebase/db"
+import { toast } from "sonner"
 
 interface Lecturer {
   id: string
@@ -84,10 +85,11 @@ export default function FatehContentForm({ lecturers, content, mode }: FatehCont
         await createDocument(COLLECTIONS.FATEH_CONTENT, payload)
       }
 
+      toast.success("تم حفظ المحتوى بنجاح")
       router.push("/dashboard/fateh")
     } catch (error) {
       console.error("Error saving content:", error)
-      alert("حدث خطأ أثناء حفظ المحتوى")
+      toast.error("حدث خطأ أثناء حفظ المحتوى")
     } finally {
       setIsLoading(false)
     }
@@ -98,15 +100,15 @@ export default function FatehContentForm({ lecturers, content, mode }: FatehCont
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-[#111812]" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <h1 className="text-3xl font-bold text-foreground">
             {mode === "add" ? "إضافة محتوى جديد - مسار فاتح" : "تعديل المحتوى - مسار فاتح"}
           </h1>
-          <p className="text-gray-600 mt-1" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <p className="text-gray-600 mt-1">
             {mode === "add" ? "إنشاء لقاء أو سلسلة قصصية جديدة" : "تحديث المحتوى الموجود"}
           </p>
         </div>
         <Link href="/dashboard/fateh">
-          <Button variant="outline" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <Button variant="outline">
             <ArrowRight className="h-4 w-4 ml-2" />
             العودة لمسار فاتح
           </Button>
@@ -116,8 +118,8 @@ export default function FatehContentForm({ lecturers, content, mode }: FatehCont
       {/* Form */}
       <Card>
         <CardHeader>
-          <CardTitle style={{ fontFamily: 'Zain, sans-serif' }}>معلومات المحتوى</CardTitle>
-          <CardDescription style={{ fontFamily: 'Zain, sans-serif' }}>
+          <CardTitle>معلومات المحتوى</CardTitle>
+          <CardDescription>
             أدخل تفاصيل المحتوى (لقاء أو سلسلة قصصية)
           </CardDescription>
         </CardHeader>
@@ -126,14 +128,13 @@ export default function FatehContentForm({ lecturers, content, mode }: FatehCont
             {/* Basic Information */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <Label htmlFor="title" style={{ fontFamily: 'Zain, sans-serif' }}>العنوان *</Label>
+                <Label htmlFor="title">العنوان *</Label>
                 <Input
                   id="title"
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                   placeholder="أدخل عنوان المحتوى"
                   required
-                  style={{ fontFamily: 'Zain, sans-serif' }}
                 />
               </div>
 
@@ -141,34 +142,32 @@ export default function FatehContentForm({ lecturers, content, mode }: FatehCont
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="description" style={{ fontFamily: 'Zain, sans-serif' }}>الوصف</Label>
+              <Label htmlFor="description">الوصف</Label>
               <Textarea
                 id="description"
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 placeholder="أدخل وصفاً للمحتوى"
                 rows={3}
-                style={{ fontFamily: 'Zain, sans-serif' }}
               />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <Label htmlFor="category" style={{ fontFamily: 'Zain, sans-serif' }}>التصنيف *</Label>
+                <Label htmlFor="category">التصنيف *</Label>
                 <Input
                   id="category"
                   value={formData.category}
                   onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                   placeholder="مثال: القصص الدينية، الحوارات الأدبية"
                   required
-                  style={{ fontFamily: 'Zain, sans-serif' }}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="lecturer_id" style={{ fontFamily: 'Zain, sans-serif' }}>المحاضر</Label>
+                <Label htmlFor="lecturer_id">المحاضر</Label>
                 <Select value={formData.lecturer_id} onValueChange={(value) => setFormData({ ...formData, lecturer_id: value })}>
-                  <SelectTrigger style={{ fontFamily: 'Zain, sans-serif' }}>
+                  <SelectTrigger>
                     <SelectValue placeholder="اختر المحاضر" />
                   </SelectTrigger>
                   <SelectContent>
@@ -186,24 +185,22 @@ export default function FatehContentForm({ lecturers, content, mode }: FatehCont
             {isMeeting && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label htmlFor="meeting_date" style={{ fontFamily: 'Zain, sans-serif' }}>تاريخ اللقاء</Label>
+                  <Label htmlFor="meeting_date">تاريخ اللقاء</Label>
                   <Input
                     id="meeting_date"
                     type="datetime-local"
                     value={formData.meeting_date}
                     onChange={(e) => setFormData({ ...formData, meeting_date: e.target.value })}
-                    style={{ fontFamily: 'Zain, sans-serif' }}
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="location" style={{ fontFamily: 'Zain, sans-serif' }}>مكان اللقاء</Label>
+                  <Label htmlFor="location">مكان اللقاء</Label>
                   <Input
                     id="location"
                     value={formData.location}
                     onChange={(e) => setFormData({ ...formData, location: e.target.value })}
                     placeholder="مثال: القاعة الرئيسية"
-                    style={{ fontFamily: 'Zain, sans-serif' }}
                   />
                 </div>
               </div>
@@ -213,7 +210,7 @@ export default function FatehContentForm({ lecturers, content, mode }: FatehCont
             {isStorySeries && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label htmlFor="story_series_order" style={{ fontFamily: 'Zain, sans-serif' }}>ترتيب السلسلة</Label>
+                  <Label htmlFor="story_series_order">ترتيب السلسلة</Label>
                   <Input
                     id="story_series_order"
                     type="number"
@@ -221,18 +218,16 @@ export default function FatehContentForm({ lecturers, content, mode }: FatehCont
                     onChange={(e) => setFormData({ ...formData, story_series_order: parseInt(e.target.value) || 0 })}
                     placeholder="1"
                     min="0"
-                    style={{ fontFamily: 'Zain, sans-serif' }}
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="story_series_part" style={{ fontFamily: 'Zain, sans-serif' }}>جزء السلسلة</Label>
+                  <Label htmlFor="story_series_part">جزء السلسلة</Label>
                   <Input
                     id="story_series_part"
                     value={formData.story_series_part}
                     onChange={(e) => setFormData({ ...formData, story_series_part: e.target.value })}
                     placeholder="مثال: الجزء الأول، الفصل الثاني"
-                    style={{ fontFamily: 'Zain, sans-serif' }}
                   />
                 </div>
               </div>
@@ -249,7 +244,7 @@ export default function FatehContentForm({ lecturers, content, mode }: FatehCont
                   <label key={opt.key} className="flex items-center gap-2 text-sm cursor-pointer select-none">
                     <input
                       type="checkbox"
-                      className="accent-[#111812]"
+                      className="accent-primary"
                       checked={Boolean((formData as any)[`${opt.key}_enabled`])}
                       onChange={() => setFormData((prev: any) => ({ ...prev, [`${opt.key}_enabled`]: !prev[`${opt.key}_enabled`] }))}
                     />
@@ -259,20 +254,20 @@ export default function FatehContentForm({ lecturers, content, mode }: FatehCont
               </div>
               {(formData as any).video_enabled && (
                 <div className="space-y-2">
-                  <Label htmlFor="video_url" style={{ fontFamily: 'Zain, sans-serif' }}>رابط الفيديو</Label>
-                  <Input id="video_url" value={formData.video_url} onChange={(e) => setFormData({ ...formData, video_url: e.target.value })} placeholder="https://example.com/video.mp4" style={{ fontFamily: 'Zain, sans-serif' }} />
+                  <Label htmlFor="video_url">رابط الفيديو</Label>
+                  <Input id="video_url" value={formData.video_url} onChange={(e) => setFormData({ ...formData, video_url: e.target.value })} placeholder="https://example.com/video.mp4" />
                 </div>
               )}
               {(formData as any).audio_enabled && (
                 <div className="space-y-2">
-                  <Label htmlFor="audio_url" style={{ fontFamily: 'Zain, sans-serif' }}>رابط التسجيل الصوتي</Label>
-                  <Input id="audio_url" value={formData.audio_url} onChange={(e) => setFormData({ ...formData, audio_url: e.target.value })} placeholder="https://example.com/audio.mp3" style={{ fontFamily: 'Zain, sans-serif' }} />
+                  <Label htmlFor="audio_url">رابط التسجيل الصوتي</Label>
+                  <Input id="audio_url" value={formData.audio_url} onChange={(e) => setFormData({ ...formData, audio_url: e.target.value })} placeholder="https://example.com/audio.mp3" />
                 </div>
               )}
               {(formData as any).document_enabled && (
                 <div className="space-y-2">
-                  <Label htmlFor="document_url" style={{ fontFamily: 'Zain, sans-serif' }}>رابط المستند</Label>
-                  <Input id="document_url" value={(formData as any).document_url || ''} onChange={(e) => setFormData({ ...formData, document_url: e.target.value })} placeholder="https://example.com/file.pdf" style={{ fontFamily: 'Zain, sans-serif' }} />
+                  <Label htmlFor="document_url">رابط المستند</Label>
+                  <Input id="document_url" value={(formData as any).document_url || ''} onChange={(e) => setFormData({ ...formData, document_url: e.target.value })} placeholder="https://example.com/file.pdf" />
                 </div>
               )}
             </div>
@@ -291,7 +286,7 @@ export default function FatehContentForm({ lecturers, content, mode }: FatehCont
                   checked={formData.is_published}
                   onCheckedChange={(checked) => setFormData({ ...formData, is_published: checked })}
                 />
-                <Label htmlFor="is_published" style={{ fontFamily: 'Zain, sans-serif' }}>نشر المحتوى</Label>
+                <Label htmlFor="is_published">نشر المحتوى</Label>
               </div>
 
               <div className="flex items-center space-x-2 space-x-reverse">
@@ -300,13 +295,13 @@ export default function FatehContentForm({ lecturers, content, mode }: FatehCont
                   checked={formData.is_featured}
                   onCheckedChange={(checked) => setFormData({ ...formData, is_featured: checked })}
                 />
-                <Label htmlFor="is_featured" style={{ fontFamily: 'Zain, sans-serif' }}>محتوى مميز</Label>
+                <Label htmlFor="is_featured">محتوى مميز</Label>
               </div>
             </div>
 
             {/* Submit Button */}
             <div className="flex justify-end">
-              <Button type="submit" disabled={isLoading} className="bg-[#111812] hover:bg-[#111812]/90">
+              <Button type="submit" disabled={isLoading} className="bg-primary hover:bg-primary/90 text-primary-foreground">
                 {isLoading ? (
                   <>
                     <Loader2 className="h-4 w-4 ml-2 animate-spin" />

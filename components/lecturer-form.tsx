@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge"
 import { ArrowRight, Save, Loader2, BookOpen, FileText, Upload } from "lucide-react"
 import Link from "next/link"
 import { COLLECTIONS, compressImageToDataUrl, createDocument, updateDocument } from "@/lib/firebase/db"
+import { toast } from "sonner"
 
 interface Lecturer {
   id?: string
@@ -50,9 +51,10 @@ export default function LecturerForm({ lecturer, mode }: LecturerFormProps) {
       setUploading(true)
       const dataUrl = await compressImageToDataUrl(file, 400, 0.8)
       setFormData((prev) => ({ ...prev, photo_url: dataUrl }))
+      toast.success("تم ضغط الصورة وتجهيزها للحفظ")
     } catch (e) {
       console.error(e)
-      alert("تعذر معالجة الصورة، يرجى المحاولة مرة أخرى")
+      toast.error("تعذر معالجة الصورة، يرجى المحاولة مرة أخرى")
     } finally {
       setUploading(false)
     }
@@ -75,14 +77,16 @@ export default function LecturerForm({ lecturer, mode }: LecturerFormProps) {
 
       if (mode === "add") {
         await createDocument(COLLECTIONS.LECTURERS, payload)
+        toast.success("تم إضافة المحاضر بنجاح")
       } else if (lecturer?.id) {
         await updateDocument(COLLECTIONS.LECTURERS, lecturer.id, payload)
+        toast.success("تم تحديث بيانات المحاضر")
       }
 
       router.push("/dashboard/lecturers")
     } catch (error) {
       console.error("Error saving lecturer:", error)
-      alert("حدث خطأ أثناء حفظ بيانات المحاضر")
+      toast.error("حدث خطأ أثناء حفظ بيانات المحاضر")
     } finally {
       setLoading(false)
     }
@@ -106,10 +110,10 @@ export default function LecturerForm({ lecturer, mode }: LecturerFormProps) {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-[#111812]" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <h1 className="text-3xl font-bold text-foreground">
             {mode === "add" ? "إضافة محاضر جديد" : "تعديل بيانات المحاضر"}
           </h1>
-          <p className="text-gray-600 mt-1" style={{ fontFamily: 'Zain, sans-serif' }}>
+          <p className="text-gray-600 mt-1">
             {mode === "add" ? "إضافة محاضر جديد للنظام" : "تحديث معلومات المحاضر"}
           </p>
         </div>
@@ -134,7 +138,7 @@ export default function LecturerForm({ lecturer, mode }: LecturerFormProps) {
                 <div className="flex items-center gap-4">
                   <Avatar className="w-16 h-16">
                     <AvatarImage src={formData.photo_url || "/placeholder.svg"} alt={formData.name} />
-                    <AvatarFallback className="bg-[#111812] text-white text-lg">
+                    <AvatarFallback className="bg-primary text-primary-foreground text-lg">
                       {getInitials(formData.name)}
                     </AvatarFallback>
                   </Avatar>
@@ -222,12 +226,12 @@ export default function LecturerForm({ lecturer, mode }: LecturerFormProps) {
                 <div className="flex items-center gap-4">
                   <Avatar className="w-16 h-16">
                     <AvatarImage src={formData.photo_url || "/placeholder.svg"} alt={formData.name} />
-                    <AvatarFallback className="bg-[#111812] text-white text-lg">
+                    <AvatarFallback className="bg-primary text-primary-foreground text-lg">
                       {getInitials(formData.name)}
                     </AvatarFallback>
                   </Avatar>
                   <div>
-                    <h3 className="font-semibold text-[#111812]">{formData.name || "اسم المحاضر"}</h3>
+                    <h3 className="font-semibold text-foreground">{formData.name || "اسم المحاضر"}</h3>
                     <p className="text-sm text-gray-600">{formData.specialization || "التخصص"}</p>
                   </div>
                 </div>
@@ -263,7 +267,7 @@ export default function LecturerForm({ lecturer, mode }: LecturerFormProps) {
             )}
 
             {/* Submit Button */}
-            <Button type="submit" disabled={loading || uploading} className="w-full bg-[#111812] hover:bg-[#111812]/90">
+            <Button type="submit" disabled={loading || uploading} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground">
               {loading || uploading ? (
                 <>
                   <Loader2 className="h-4 w-4 ml-2 animate-spin" />
