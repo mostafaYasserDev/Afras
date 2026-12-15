@@ -32,7 +32,97 @@ export const COLLECTIONS = {
   SPECIAL_DIPLOMAS: "special_diplomas",
   SPECIAL_DIPLOMA_LECTURES: "special_diploma_lectures",
   MEDIA_LIBRARY: "media_library",
+  TRACK_CONTENT: "track_content",
 } as const
+
+export interface LearningTrackRecord {
+  id: string
+  slug: string
+  name: string
+  description: string
+  color: string
+  sort_order: number
+  is_active: boolean
+  href: string
+}
+
+export const DEFAULT_LEARNING_TRACKS: Omit<LearningTrackRecord, "id">[] = [
+  {
+    slug: "zad-alrakb",
+    name: "زاد الركب",
+    description: "الدورات التعليمية المرئية والصوتية مع التفريغات",
+    color: "#194569",
+    sort_order: 1,
+    is_active: true,
+    href: "/dashboard/zad-alrakb",
+  },
+  {
+    slug: "ajdal",
+    name: "الأجدل",
+    description: "اللقاءات الحوارية والندوات الصوتية والمرئية",
+    color: "#400d12",
+    sort_order: 2,
+    is_active: true,
+    href: "/dashboard/ajdal",
+  },
+  {
+    slug: "alsakb",
+    name: "السكب",
+    description: "المواد والسلاسل التعليمية في مسار السكب",
+    color: "#00441f",
+    sort_order: 3,
+    is_active: true,
+    href: "/dashboard/track?slug=alsakb",
+  },
+  {
+    slug: "mortajez",
+    name: "مجلة المرتجز",
+    description: "المقالات والأبحاث والتفريغات النصية",
+    color: "#58595b",
+    sort_order: 4,
+    is_active: true,
+    href: "/dashboard/mortajez",
+  },
+  {
+    slug: "fateh",
+    name: "فاتح",
+    description: "اللقاءات والسلاسل القصصية والمحتوى المعرفي",
+    color: "#625ac4",
+    sort_order: 5,
+    is_active: true,
+    href: "/dashboard/fateh",
+  },
+  {
+    slug: "janah",
+    name: "جناح",
+    description: "المحتوى الإبداعي والتعليمي في مسار جناح",
+    color: "#229799",
+    sort_order: 6,
+    is_active: true,
+    href: "/dashboard/track?slug=janah",
+  },
+  {
+    slug: "diplomas",
+    name: "الدبلومات الخاصة",
+    description: "برامج الدبلومات المتخصصة والمحاضرات المنهجية",
+    color: "#8B5CF6",
+    sort_order: 7,
+    is_active: true,
+    href: "/dashboard/diplomas",
+  },
+]
+
+export async function listPublicDocuments<T>(
+  collectionName: string,
+  filterField: "is_published" | "is_active" = "is_published"
+): Promise<T[]> {
+  return listDocuments<T>(collectionName, {
+    whereField: filterField,
+    whereValue: true,
+    orderByField: "created_at",
+    orderDirection: "desc",
+  })
+}
 
 function requireDb() {
   if (!db) {

@@ -155,7 +155,7 @@ export default function DiplomasView({ courses, lecturers, onDeleted }: Diplomas
                     {course.title}
                   </CardTitle>
                 </div>
-                <div className="flex items-center space-x-2 space-x-reverse">
+                <div className="flex items-center gap-2">
                   {course.is_featured && (
                     <Badge className="bg-yellow-100 text-yellow-800">
                       مميز
@@ -200,7 +200,7 @@ export default function DiplomasView({ courses, lecturers, onDeleted }: Diplomas
                     عرض التفاصيل
                   </Button>
                 </Link>
-                <div className="flex space-x-2 space-x-reverse">
+                <div className="flex gap-2">
                   <Link href={`/dashboard/diplomas/edit?id=${course.id}`}>
                     <Button variant="ghost" size="sm">
                       <Edit className="h-4 w-4" />

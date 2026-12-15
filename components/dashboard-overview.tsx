@@ -17,7 +17,13 @@ import {
 import { TrackLogo } from "@/components/ui/track-logo"
 import { AppleCardMotion } from "@/components/ui/motion"
 import { Skeleton } from "@/components/ui/skeleton"
-import { COLLECTIONS, countDocuments, listDocuments } from "@/lib/firebase/db"
+import {
+  COLLECTIONS,
+  DEFAULT_LEARNING_TRACKS,
+  countDocuments,
+  listDocuments,
+  type LearningTrackRecord,
+} from "@/lib/firebase/db"
 
 interface OverviewCounts {
   courses: number
@@ -51,6 +57,8 @@ const INITIAL_COUNTS: OverviewCounts = {
 
 export default function DashboardOverview() {
   const [counts, setCounts] = useState<OverviewCounts>(INITIAL_COUNTS)
+  const [tracks, setTracks] = useState<Omit<LearningTrackRecord, "id">[]>(DEFAULT_LEARNING_TRACKS)
+  const [trackContentCounts, setTrackContentCounts] = useState<Record<string, number>>({})
   const [recent, setRecent] = useState<RecentItem[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -71,6 +79,8 @@ export default function DashboardOverview() {
           latestMeetings,
           latestArticles,
           latestDiplomas,
+          trackDocs,
+          trackContentDocs,
         ] = await Promise.all([
           countDocuments(COLLECTIONS.ZAD_COURSES),
           countDocuments(COLLECTIONS.LECTURERS),
@@ -84,11 +94,21 @@ export default function DashboardOverview() {
           listDocuments<any>(COLLECTIONS.AJDAL_MEETINGS, { orderByField: "created_at", orderDirection: "desc", limitCount: 3 }),
           listDocuments<any>(COLLECTIONS.MORTAJEZ_ARTICLES, { orderByField: "created_at", orderDirection: "desc", limitCount: 3 }),
           listDocuments<any>(COLLECTIONS.SPECIAL_DIPLOMAS, { orderByField: "created_at", orderDirection: "desc", limitCount: 3 }),
+          listDocuments<LearningTrackRecord>(COLLECTIONS.LEARNING_TRACKS),
+          listDocuments<any>(COLLECTIONS.TRACK_CONTENT),
         ])
 
         if (!active) return
 
         setCounts({ courses, lecturers, articles, transcripts, meetings, fateh, diplomas, media })
+        if (trackDocs.length > 0) {
+          setTracks([...trackDocs].sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0)))
+        }
+        const tcMap: Record<string, number> = {}
+        for (const item of trackContentDocs) {
+          if (item.track_slug) tcMap[item.track_slug] = (tcMap[item.track_slug] || 0) + 1
+        }
+        setTrackContentCounts(tcMap)
 
         const merged: RecentItem[] = [
           ...latestCourses.map((c) => ({
@@ -193,15 +213,22 @@ export default function DashboardOverview() {
     },
   ]
 
-  const learningTracks = [
-    { id: 1, name: "زاد الركب", count: counts.courses, unit: "دورات", href: "/dashboard/zad-alrakb", disabled: false },
-    { id: 2, name: "الأجدل", count: counts.meetings, unit: "لقاءات", href: "/dashboard/ajdal", disabled: false },
-    { id: 3, name: "السكب", count: 0, unit: "قريباً", href: "#", disabled: true },
-    { id: 4, name: "مجلة المرتجز", count: counts.articles + counts.transcripts, unit: "مواد", href: "/dashboard/mortajez", disabled: false },
-    { id: 5, name: "فاتح", count: counts.fateh, unit: "محتوى", href: "/dashboard/fateh", disabled: false },
-    { id: 6, name: "جناح", count: 0, unit: "قريباً", href: "#", disabled: true },
-    { id: 7, name: "الدبلومات الخاصة", count: counts.diplomas, unit: "دبلومات", href: "/dashboard/diplomas", disabled: false },
-  ]
+  const getTrackCount = (slug: string) => {
+    switch (slug) {
+      case "zad-alrakb":
+        return { count: counts.courses, unit: "دورات" }
+      case "ajdal":
+        return { count: counts.meetings, unit: "لقاءات" }
+      case "mortajez":
+        return { count: counts.articles + counts.transcripts, unit: "مواد" }
+      case "fateh":
+        return { count: counts.fateh, unit: "محتوى" }
+      case "diplomas":
+        return { count: counts.diplomas, unit: "دبلومات" }
+      default:
+        return { count: trackContentCounts[slug] || 0, unit: "مواد" }
+    }
+  }
 
   const quickActions = [
     { label: "دورة زاد الركب", href: "/dashboard/zad-alrakb/add" },
@@ -275,32 +302,29 @@ export default function DashboardOverview() {
             <p className="text-sm text-muted-foreground">وصول سريع إلى مسارات المنصة</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {learningTracks.map((track) => {
-              const inner = (
-                <div
-                  className={`flex items-center justify-between p-4 rounded-2xl border border-border transition-all ${
-                    track.disabled
-                      ? "opacity-45 cursor-not-allowed bg-secondary/30"
-                      : "bg-secondary/40 hover:bg-secondary/80 hover:border-primary/40 active:scale-[0.98]"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <TrackLogo trackName={track.name} width={26} height={26} />
-                    <div>
-                      <h3 className="font-semibold text-base">{track.name}</h3>
-                      <p className="text-xs text-muted-foreground">
-                        {track.disabled ? track.unit : `${loading ? "..." : track.count} ${track.unit}`}
-                      </p>
+            {tracks.map((track) => {
+              const info = getTrackCount(track.slug)
+              const href = track.href || `/dashboard/track?slug=${track.slug}`
+              return (
+                <Link key={track.slug} href={href}>
+                  <div
+                    className={`flex items-center justify-between p-4 rounded-2xl border border-border transition-all ${
+                      !track.is_active
+                        ? "opacity-55 bg-secondary/30 hover:bg-secondary/60"
+                        : "bg-secondary/40 hover:bg-secondary/80 hover:border-primary/40 active:scale-[0.98]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <TrackLogo trackName={track.name} width={26} height={26} />
+                      <div>
+                        <h3 className="font-semibold text-base">{track.name}</h3>
+                        <p className="text-xs text-muted-foreground">
+                          {loading ? "..." : `${info.count} ${info.unit}`} {!track.is_active ? "• مخفي عن الزوار" : ""}
+                        </p>
+                      </div>
                     </div>
+                    <ArrowLeft className="h-4 w-4 text-muted-foreground" />
                   </div>
-                  {!track.disabled && <ArrowLeft className="h-4 w-4 text-muted-foreground" />}
-                </div>
-              )
-              return track.disabled ? (
-                <div key={track.id}>{inner}</div>
-              ) : (
-                <Link key={track.id} href={track.href}>
-                  {inner}
                 </Link>
               )
             })}

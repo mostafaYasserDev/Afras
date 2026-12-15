@@ -159,7 +159,7 @@ export default function DialogueSessionsView({ sessions, tracks, selectedStatus,
                 <div className="flex-1">
                   <CardTitle className="text-lg text-foreground line-clamp-2">{session.title}</CardTitle>
                 </div>
-                <div className="flex items-center space-x-2 space-x-reverse">
+                <div className="flex items-center gap-2">
                   <Badge className={getStatusColor(session.is_published)}>{getStatusLabel(session.is_published)}</Badge>
                 </div>
               </div>
@@ -203,7 +203,7 @@ export default function DialogueSessionsView({ sessions, tracks, selectedStatus,
 
               {/* Actions */}
               <div className="flex items-center justify-end">
-                <div className="flex space-x-2 space-x-reverse">
+                <div className="flex gap-2">
                   <Link href={`/dashboard/ajdal/edit?id=${session.id}`}>
                     <Button variant="outline" size="sm">
                       <Edit className="h-4 w-4 ml-2" />

@@ -101,7 +101,7 @@ export default function DiplomaLecturesView({ diploma, lectures, onDeleted }: Di
             <CardContent className="pt-6">
               <div className="flex items-start justify-between">
                 <div className="flex-1">
-                  <div className="flex items-center space-x-2 space-x-reverse mb-2">
+                  <div className="flex items-center gap-2 mb-2">
                     <Badge variant="outline" className="text-xs">المحاضرة {index + 1}</Badge>
                     <Badge variant={lecture.is_published ? "default" : "secondary"}>
                       {lecture.is_published ? "منشور" : "مسودة"}
@@ -136,7 +136,7 @@ export default function DiplomaLecturesView({ diploma, lectures, onDeleted }: Di
                     )}
                   </div>
                 </div>
-                <div className="flex items-center space-x-2 space-x-reverse">
+                <div className="flex items-center gap-2">
                   <Link href={`/dashboard/diplomas/lectures/edit?diplomaId=${diploma.id}&lectureId=${lecture.id}`}>
                     <Button variant="outline" size="sm">
                       <Edit className="h-4 w-4 ml-1" /> تعديل

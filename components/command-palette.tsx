@@ -16,6 +16,8 @@ import {
   ShieldCheck,
   Sparkles,
   Users,
+  Layers,
+  Globe,
 } from "lucide-react"
 
 interface CommandItem {
@@ -26,18 +28,23 @@ interface CommandItem {
 }
 
 const COMMAND_ITEMS: CommandItem[] = [
-  { label: "الرئيسية", category: "التنقل", href: "/dashboard", icon: Home },
+  { label: "واجهة الموقع العام (للزوار)", category: "التنقل", href: "/", icon: Globe },
+  { label: "الرئيسية (لوحة التحكم)", category: "التنقل", href: "/dashboard", icon: Home },
+  { label: "إدارة المسارات التعليمية", category: "الإدارة", href: "/dashboard/tracks", icon: Layers },
   { label: "دورات زاد الركب", category: "المسارات", href: "/dashboard/zad-alrakb", icon: BookOpen },
   { label: "لقاءات الأجدل", category: "المسارات", href: "/dashboard/ajdal", icon: MessageSquare },
+  { label: "مسار السكب", category: "المسارات", href: "/dashboard/track?slug=alsakb", icon: BookOpen },
   { label: "مجلة المرتجز", category: "المسارات", href: "/dashboard/mortajez", icon: FileText },
   { label: "مسار فاتح", category: "المسارات", href: "/dashboard/fateh", icon: Sparkles },
+  { label: "مسار جناح", category: "المسارات", href: "/dashboard/track?slug=janah", icon: BookOpen },
   { label: "الدبلومات الخاصة", category: "المسارات", href: "/dashboard/diplomas", icon: GraduationCap },
   { label: "المحاضرون", category: "الإدارة", href: "/dashboard/lecturers", icon: Users },
   { label: "المكتبة الإعلامية", category: "الإدارة", href: "/dashboard/media", icon: ImageIcon },
   { label: "إدارة المشرفين", category: "الإدارة", href: "/dashboard/admins", icon: ShieldCheck },
   { label: "إضافة دورة زاد الركب", category: "إجراء سريع", href: "/dashboard/zad-alrakb/add", icon: Plus },
   { label: "إضافة لقاء الأجدل", category: "إجراء سريع", href: "/dashboard/ajdal/add", icon: Plus },
-  { label: "إضافة مقال / تفريغ المرتجز", category: "إجراء سريع", href: "/dashboard/mortajez/add", icon: Plus },
+  { label: "إضافة مقال المرتجز", category: "إجراء سريع", href: "/dashboard/mortajez/add", icon: Plus },
+  { label: "إضافة تفريغ المرتجز", category: "إجراء سريع", href: "/dashboard/mortajez/add?type=transcript", icon: Plus },
   { label: "إضافة محتوى فاتح", category: "إجراء سريع", href: "/dashboard/fateh/add", icon: Plus },
   { label: "إضافة دبلومة خاصة", category: "إجراء سريع", href: "/dashboard/diplomas/add", icon: Plus },
   { label: "إضافة محاضر جديد", category: "إجراء سريع", href: "/dashboard/lecturers/add", icon: Plus },

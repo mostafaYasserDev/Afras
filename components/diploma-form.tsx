@@ -140,8 +140,8 @@ export default function DiplomaForm({ lecturers, course, mode }: DiplomaFormProp
             {/* تمت إزالة السعر والمستوى والمدة كما طلبت */}
 
             {/* Publication Settings */}
-            <div className="flex items-center space-x-4 space-x-reverse">
-              <div className="flex items-center space-x-2 space-x-reverse">
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
                 <Switch
                   id="is_published"
                   checked={formData.is_published}
@@ -150,7 +150,7 @@ export default function DiplomaForm({ lecturers, course, mode }: DiplomaFormProp
                 <Label htmlFor="is_published">نشر الدبلومة</Label>
               </div>
 
-              <div className="flex items-center space-x-2 space-x-reverse">
+              <div className="flex items-center gap-2">
                 <Switch
                   id="is_featured"
                   checked={formData.is_featured}

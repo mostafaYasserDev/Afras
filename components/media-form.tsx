@@ -267,7 +267,7 @@ export default function MediaForm({ mediaItem, mode }: MediaFormProps) {
                 <CardDescription>أضف علامات لتصنيف الملف</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex space-x-2 space-x-reverse">
+                <div className="flex gap-2">
                   <Input value={newTag} onChange={(e) => setNewTag(e.target.value)} onKeyPress={handleKeyPress} placeholder="أدخل علامة جديدة" />
                   <Button type="button" onClick={addTag} size="sm">
                     <Plus className="h-4 w-4" />
@@ -276,7 +276,7 @@ export default function MediaForm({ mediaItem, mode }: MediaFormProps) {
 
                 <div className="flex flex-wrap gap-2">
                   {formData.tags.map((tag) => (
-                    <Badge key={tag} variant="secondary" className="flex items-center space-x-1 space-x-reverse">
+                    <Badge key={tag} variant="secondary" className="flex items-center gap-1">
                       <span>{tag}</span>
                       <button type="button" onClick={() => removeTag(tag)} className="mr-1 hover:text-red-600">
                         <X className="h-3 w-3" />
@@ -292,7 +292,7 @@ export default function MediaForm({ mediaItem, mode }: MediaFormProps) {
                 <CardTitle>معاينة الملف</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex items-center space-x-3 space-x-reverse">
+                <div className="flex items-center gap-3">
                   {(() => {
                     const t = selectedTypes[0] || "document"
                     const IconComp = (ALL_TYPES.find((x) => x.value === t) || ALL_TYPES[3]).Icon

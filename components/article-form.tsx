@@ -331,7 +331,7 @@ export default function ArticleForm({ lecturers, tracks, article, mode, articleT
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex space-x-2 space-x-reverse">
+                <div className="flex gap-2">
                   <Input
                     value={newTag}
                     onChange={(e) => setNewTag(e.target.value)}
@@ -345,7 +345,7 @@ export default function ArticleForm({ lecturers, tracks, article, mode, articleT
 
                 <div className="flex flex-wrap gap-2">
                   {formData.tags.map((tag) => (
-                    <Badge key={tag} variant="secondary" className="flex items-center space-x-1 space-x-reverse">
+                    <Badge key={tag} variant="secondary" className="flex items-center gap-1">
                       <span>{tag}</span>
                       <button
                         type="button"
@@ -367,7 +367,7 @@ export default function ArticleForm({ lecturers, tracks, article, mode, articleT
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex items-center space-x-2 space-x-reverse">
+                <div className="flex items-center gap-2">
                   <Switch
                     id="is_featured"
                     checked={formData.is_featured}
@@ -378,7 +378,7 @@ export default function ArticleForm({ lecturers, tracks, article, mode, articleT
                   </Label>
                 </div>
 
-                <div className="flex items-center space-x-2 space-x-reverse">
+                <div className="flex items-center gap-2">
                   <Switch
                     id="is_published"
                     checked={formData.is_published}

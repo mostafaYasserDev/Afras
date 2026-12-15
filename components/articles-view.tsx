@@ -135,12 +135,20 @@ export default function ArticlesView({ articles, lecturers, tracks, selectedCate
             إدارة المقالات والتفريغات (PDF/صور)
           </p>
         </div>
-        <Link href="/dashboard/mortajez/add">
-          <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">
-            <Plus className="h-4 w-4 ml-2" />
-            إضافة محتوى جديد
-          </Button>
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/dashboard/mortajez/add">
+            <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">
+              <Plus className="h-4 w-4 ml-1" />
+              إضافة مقال
+            </Button>
+          </Link>
+          <Link href="/dashboard/mortajez/add?type=transcript">
+            <Button variant="outline">
+              <Plus className="h-4 w-4 ml-1" />
+              إضافة تفريغ
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {/* Filters */}
@@ -214,7 +222,7 @@ export default function ArticlesView({ articles, lecturers, tracks, selectedCate
                 <div className="flex-1">
                   <CardTitle className="text-lg text-foreground line-clamp-2">{article.title}</CardTitle>
                 </div>
-                <div className="flex items-center space-x-2 space-x-reverse">
+                <div className="flex items-center gap-2">
                   <Badge variant="outline" className="text-xs">
                     {article.article_type === "transcript" ? "تفريغ" : "مقال"}
                   </Badge>
@@ -281,7 +289,7 @@ export default function ArticlesView({ articles, lecturers, tracks, selectedCate
                     عرض التفاصيل
                   </Button>
                 </Link>
-                <div className="flex space-x-2 space-x-reverse">
+                <div className="flex gap-2">
                   <Link href={`/dashboard/mortajez/edit?id=${article.id}&type=${article.article_type}`}>
                     <Button variant="ghost" size="sm">
                       <Edit className="h-4 w-4" />

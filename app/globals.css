@@ -21,8 +21,8 @@
   --accent-foreground: #0c7bb3;
   --destructive: #ef4444;
   --destructive-foreground: #ffffff;
-  --border: rgba(17, 24, 39, 0.08);
-  --input: #ffffff;
+  --border: rgba(17, 24, 39, 0.1);
+  --input: rgba(17, 24, 39, 0.16);
   --ring: #2aabee;
   --radius: 0.875rem;
   --sidebar: rgba(255, 255, 255, 0.82);

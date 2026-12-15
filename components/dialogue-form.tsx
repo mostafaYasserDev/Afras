@@ -300,7 +300,7 @@ export default function DialogueForm({ session, mode, tracks = [], lecturers = [
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex items-center space-x-2 space-x-reverse">
+                <div className="flex items-center gap-2">
                   <Switch
                     id="is_published"
                     checked={formData.is_published}

@@ -237,7 +237,7 @@ export default function LectureForm({
             </div>
 
             {/* Publication Settings */}
-            <div className="flex items-center space-x-2 space-x-reverse">
+            <div className="flex items-center gap-2">
               <Switch
                 id="is_published"
                 checked={formData.is_published}

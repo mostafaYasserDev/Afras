@@ -279,8 +279,8 @@ export default function FatehContentForm({ lecturers, content, mode }: FatehCont
             {/* remove full transcript field */}
 
             {/* Publication Settings */}
-            <div className="flex items-center space-x-4 space-x-reverse">
-              <div className="flex items-center space-x-2 space-x-reverse">
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
                 <Switch
                   id="is_published"
                   checked={formData.is_published}
@@ -289,7 +289,7 @@ export default function FatehContentForm({ lecturers, content, mode }: FatehCont
                 <Label htmlFor="is_published">نشر المحتوى</Label>
               </div>
 
-              <div className="flex items-center space-x-2 space-x-reverse">
+              <div className="flex items-center gap-2">
                 <Switch
                   id="is_featured"
                   checked={formData.is_featured}

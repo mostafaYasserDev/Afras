@@ -13,23 +13,31 @@ service cloud.firestore {
     }
 
     match /admin_users/{userId} {
-      // Users can read their own profile; active admins can read all admin profiles
       allow read: if isSignedIn() && (request.auth.uid == userId || isActiveAdmin());
-
-      // New sign-ups can create ONLY their own inactive pending record
       allow create: if isSignedIn()
         && request.auth.uid == userId
         && request.resource.data.user_id == request.auth.uid
         && request.resource.data.is_active == false
         && request.resource.data.role == 'pending';
-
-      // Only active admins can approve/update or delete admin records
       allow update, delete: if isActiveAdmin();
     }
 
-    // All educational content collections are restricted to active admins
+    // Active tracks and lecturers are readable publicly for the website
+    match /learning_tracks/{docId} {
+      allow read: if resource.data.is_active == true || isActiveAdmin();
+      allow write: if isActiveAdmin();
+    }
+
+    match /lecturers/{docId} {
+      allow read: if resource.data.is_active == true || isActiveAdmin();
+      allow write: if isActiveAdmin();
+    }
+
+    // Published educational content is readable publicly; all writes require active admin
     match /{collection}/{docId} {
-      allow read, write: if collection != 'admin_users' && isActiveAdmin();
+      allow read: if collection != 'admin_users'
+        && (resource.data.is_published == true || isActiveAdmin());
+      allow write: if collection != 'admin_users' && isActiveAdmin();
     }
   }
 }

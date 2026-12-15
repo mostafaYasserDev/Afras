@@ -195,7 +195,7 @@ export default function FatehContentView({ content, lecturers, selectedType, sel
                     {item.title}
                   </CardTitle>
                 </div>
-                <div className="flex items-center space-x-2 space-x-reverse">
+                <div className="flex items-center gap-2">
                   <Badge variant="outline" className="text-xs">لقاء</Badge>
                   {item.is_featured && (
                     <Badge className="bg-yellow-100 text-yellow-800">
@@ -246,7 +246,7 @@ export default function FatehContentView({ content, lecturers, selectedType, sel
                 {/* Series hint via category only */}
 
                 {/* Media indicators */}
-                <div className="flex items-center space-x-2 space-x-reverse text-sm text-gray-500">
+                <div className="flex items-center gap-2 text-sm text-gray-500">
                   {item.video_url && (
                     <div className="flex items-center">
                       <Play className="h-4 w-4 ml-1" />
@@ -276,7 +276,7 @@ export default function FatehContentView({ content, lecturers, selectedType, sel
                     <span className="ml-2">عرض التفاصيل</span>
                   </Button>
                 </Link>
-                <div className="flex space-x-2 space-x-reverse">
+                <div className="flex gap-2">
                   <Link href={`/dashboard/fateh/edit?id=${item.id}`}>
                     <Button variant="ghost" size="sm">
                       <Edit className="h-4 w-4" />

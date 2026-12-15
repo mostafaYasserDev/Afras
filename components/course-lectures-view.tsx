@@ -91,7 +91,13 @@ export default function CourseLecturesView({ course, lectures, onDeleted }: Cour
             {course.title}
           </p>
         </div>
-        <div className="flex space-x-2 space-x-reverse">
+        <div className="flex flex-wrap gap-2">
+          <Link href="/dashboard/zad-alrakb">
+            <Button variant="outline">
+              <ArrowRight className="h-4 w-4 ml-1" />
+              العودة للدورات
+            </Button>
+          </Link>
           <Link href={`/dashboard/zad-alrakb/edit?id=${course.id}`}>
             <Button variant="outline">
               <Edit className="h-4 w-4 ml-2" />
@@ -153,7 +159,7 @@ export default function CourseLecturesView({ course, lectures, onDeleted }: Cour
             <CardContent className="pt-6">
               <div className="flex items-start justify-between">
                 <div className="flex-1">
-                  <div className="flex items-center space-x-2 space-x-reverse mb-2">
+                  <div className="flex items-center gap-2 mb-2">
                     <Badge variant="outline" className="text-xs">
                       المحاضرة {index + 1}
                     </Badge>
@@ -195,7 +201,7 @@ export default function CourseLecturesView({ course, lectures, onDeleted }: Cour
                 </div>
                 
                 {/* Actions */}
-                <div className="flex items-center space-x-2 space-x-reverse">
+                <div className="flex items-center gap-2">
                   <Link href={`/dashboard/zad-alrakb/lectures/edit?courseId=${course.id}&lectureId=${lecture.id}`}>
                     <Button variant="outline" size="sm">
                       <Edit className="h-4 w-4 ml-1" />

@@ -142,18 +142,28 @@ export default function LecturerForm({ lecturer, mode }: LecturerFormProps) {
                       {getInitials(formData.name)}
                     </AvatarFallback>
                   </Avatar>
-                  <div>
+                  <div className="space-y-1.5">
                     <Label htmlFor="photo">الصورة الشخصية</Label>
-                    <Input
-                      id="photo"
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0]
-                        if (file) handleImageUpload(file)
-                      }}
-                      disabled={uploading}
-                    />
+                    <div className="flex items-center gap-2">
+                      <label
+                        htmlFor="photo"
+                        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-input bg-card hover:bg-accent text-sm font-medium cursor-pointer transition-colors"
+                      >
+                        <Upload className="h-4 w-4 text-primary" />
+                        {uploading ? "جاري المعالجة..." : "اختيار صورة من الجهاز"}
+                      </label>
+                      <input
+                        id="photo"
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0]
+                          if (file) handleImageUpload(file)
+                        }}
+                        disabled={uploading}
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -204,6 +214,8 @@ export default function LecturerForm({ lecturer, mode }: LecturerFormProps) {
                     <Label htmlFor="phone">رقم الهاتف</Label>
                     <Input
                       id="phone"
+                      dir="ltr"
+                      className="text-left"
                       value={formData.phone}
                       onChange={(e) => handleInputChange("phone", e.target.value)}
                       placeholder="+966 50 123 4567"
