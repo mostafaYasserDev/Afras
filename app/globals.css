@@ -105,11 +105,15 @@
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    overflow-x: clip;
+    overflow-y: auto;
+    scroll-behavior: smooth;
+  }
   html,
   body {
     @apply bg-background text-foreground font-sans antialiased;
     font-family: var(--font-zain), system-ui, sans-serif;
-    scroll-behavior: smooth;
   }
   input,
   textarea,
@@ -117,6 +121,47 @@
   button {
     font-family: inherit;
   }
+}
+
+/* Unique Apple / Telegram Floating Pill Scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(42, 171, 238, 0.4) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(42, 171, 238, 0.42), rgba(42, 171, 238, 0.25));
+  border-radius: 9999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+  transition: background 0.2s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(42, 171, 238, 0.85), rgba(42, 171, 238, 0.6));
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(42, 171, 238, 0.45), rgba(98, 90, 196, 0.35));
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(42, 171, 238, 0.9), rgba(98, 90, 196, 0.75));
+  border: 2px solid transparent;
+  background-clip: content-box;
 }
 
 /* Apple iOS & Telegram Glass / Surface Utilities */
