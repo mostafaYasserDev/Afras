@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import {
   BookOpen,
@@ -76,6 +76,7 @@ export function CommandPalette({
       <DialogContent className="p-0 overflow-hidden max-w-lg">
         <DialogHeader className="sr-only">
           <DialogTitle>البحث السريع</DialogTitle>
+          <DialogDescription>ابحث للانتقال السريع بين المسارات والإجراءات</DialogDescription>
         </DialogHeader>
         <div className="flex items-center border-b border-border px-4 py-3 gap-3">
           <Search className="h-5 w-5 text-muted-foreground shrink-0" />

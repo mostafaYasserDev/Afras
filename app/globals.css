@@ -121,8 +121,7 @@
 /* Apple iOS & Telegram Glass / Surface Utilities */
 .ios-glass {
   background: var(--sidebar);
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  @apply backdrop-blur-xl backdrop-saturate-150;
 }
 
 .ios-card {
