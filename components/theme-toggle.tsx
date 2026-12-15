@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { flushSync } from "react-dom"
 import { useTheme } from "next-themes"
 import { motion, AnimatePresence } from "framer-motion"
 import { Sun, Moon } from "lucide-react"
@@ -41,7 +42,11 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
     )
 
     const transition = doc.startViewTransition(() => {
-      setTheme(nextTheme)
+      flushSync(() => {
+        setTheme(nextTheme)
+      })
+      document.documentElement.classList.toggle("dark", nextTheme === "dark")
+      document.documentElement.classList.toggle("light", nextTheme === "light")
     })
 
     transition.ready.then(() => {
