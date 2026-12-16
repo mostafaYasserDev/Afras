@@ -235,11 +235,16 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
             {tracks.map((track, idx) => {
               const theme = getTrackTheme(track.slug)
               const count = trackCounts[track.slug] || 0
-              const isFeaturedBento = track.slug === "zad-alrakb" || track.slug === "diplomas"
+              const baseColor = track.color || theme.color
+              const lgSpan =
+                idx < 2 || idx >= 5
+                  ? "lg:col-span-3"
+                  : "lg:col-span-2"
+              const mdSpan = idx === 0 ? "md:col-span-2" : ""
 
               return (
                 <motion.div
@@ -249,11 +254,14 @@ export default function HomePage() {
                   transition={{ ...appleSpring, delay: Math.min(idx * 0.05, 0.3) }}
                   whileHover={{ y: -6, scale: 1.015 }}
                   whileTap={{ scale: 0.985 }}
-                  className={isFeaturedBento ? "md:col-span-2" : ""}
+                  className={`${mdSpan} ${lgSpan}`}
                 >
                   <Link
                     href={`/explore?track=${track.slug}`}
-                    className={`group relative overflow-hidden rounded-3xl p-6 flex flex-col justify-between gap-6 h-full min-h-[190px] text-white shadow-md border border-white/10 bg-gradient-to-br ${theme.gradient}`}
+                    className="group relative overflow-hidden rounded-3xl p-6 flex flex-col justify-between gap-6 h-full min-h-[190px] text-white shadow-md border border-white/10"
+                    style={{
+                      background: `linear-gradient(135deg, ${baseColor}, color-mix(in srgb, ${baseColor} 72%, #000))`,
+                    }}
                   >
                     {/* Subtle Apple radial glow */}
                     <div className="absolute -left-12 -bottom-12 w-44 h-44 rounded-full bg-white/10 blur-2xl group-hover:scale-125 transition-transform duration-500 pointer-events-none" />
@@ -310,8 +318,8 @@ export default function HomePage() {
               لا توجد إصدارات منشورة في هذا التصنيف حالياً
             </div>
           ) : (
-            <AnimatePresence mode="popLayout">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <AnimatePresence mode="popLayout">
                 {filteredReleases.map((item, idx) => {
                   const Icon = getTypeIcon(item.type)
                   const theme = getTrackTheme(item.trackSlug)
@@ -350,8 +358,8 @@ export default function HomePage() {
                     </motion.div>
                   )
                 })}
-              </div>
-            </AnimatePresence>
+              </AnimatePresence>
+            </div>
           )}
         </section>
       </div>
