@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { PublicShell } from "@/components/public-shell"
 import { COLLECTIONS, listPublicDocuments } from "@/lib/firebase/db"
+import { getTrackTheme } from "@/lib/tracks-theme"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { TelegramFolderTabs } from "@/components/ui/tabs"
@@ -18,7 +19,6 @@ interface ExploreItem {
   trackSlug: string
   viewType: string
   badge: string
-  externalUrl?: string
 }
 
 function ExploreContent() {
@@ -38,18 +38,15 @@ function ExploreContent() {
   useEffect(() => {
     async function loadAll() {
       try {
-        const [courses, diplomas, articles, transcripts, meetings, fateh, trackContent, lecturers, media] =
-          await Promise.all([
-            listPublicDocuments<any>(COLLECTIONS.ZAD_COURSES).catch(() => []),
-            listPublicDocuments<any>(COLLECTIONS.SPECIAL_DIPLOMAS).catch(() => []),
-            listPublicDocuments<any>(COLLECTIONS.MORTAJEZ_ARTICLES).catch(() => []),
-            listPublicDocuments<any>(COLLECTIONS.MORTAJEZ_TRANSCRIPTS).catch(() => []),
-            listPublicDocuments<any>(COLLECTIONS.AJDAL_MEETINGS).catch(() => []),
-            listPublicDocuments<any>(COLLECTIONS.FATEH_CONTENT).catch(() => []),
-            listPublicDocuments<any>(COLLECTIONS.TRACK_CONTENT).catch(() => []),
-            listPublicDocuments<any>(COLLECTIONS.LECTURERS, "is_active").catch(() => []),
-            listPublicDocuments<any>(COLLECTIONS.MEDIA_LIBRARY).catch(() => []),
-          ])
+        const [courses, diplomas, articles, transcripts, meetings, fateh, trackContent] = await Promise.all([
+          listPublicDocuments<any>(COLLECTIONS.ZAD_COURSES).catch(() => []),
+          listPublicDocuments<any>(COLLECTIONS.SPECIAL_DIPLOMAS).catch(() => []),
+          listPublicDocuments<any>(COLLECTIONS.MORTAJEZ_ARTICLES).catch(() => []),
+          listPublicDocuments<any>(COLLECTIONS.MORTAJEZ_TRANSCRIPTS).catch(() => []),
+          listPublicDocuments<any>(COLLECTIONS.AJDAL_MEETINGS).catch(() => []),
+          listPublicDocuments<any>(COLLECTIONS.FATEH_CONTENT).catch(() => []),
+          listPublicDocuments<any>(COLLECTIONS.TRACK_CONTENT).catch(() => []),
+        ])
 
         const all: ExploreItem[] = [
           ...courses.map((c) => ({
@@ -108,23 +105,6 @@ function ExploreContent() {
             viewType: "track",
             badge: tc.track_slug === "janah" ? "جناح" : tc.track_slug === "alsakb" ? "السكب" : tc.track_slug,
           })),
-          ...lecturers.map((l) => ({
-            id: l.id,
-            title: l.name,
-            description: l.specialization || l.bio,
-            trackSlug: "lecturers",
-            viewType: "lecturer",
-            badge: "محاضر",
-          })),
-          ...media.map((m) => ({
-            id: m.id,
-            title: m.title,
-            description: m.description,
-            trackSlug: "media",
-            viewType: "media",
-            badge: "مكتبة إعلامية",
-            externalUrl: m.file_url || m.external_url,
-          })),
         ]
 
         setItems(all)
@@ -150,8 +130,8 @@ function ExploreContent() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">استكشاف المحتوى التعليمي</h1>
-        <p className="text-muted-foreground mt-1">تصفح جميع المسارات والدورات والمواد المنشورة</p>
+        <h1 className="text-3xl font-bold">استكشاف المسارات التعليمية</h1>
+        <p className="text-muted-foreground mt-1">تصفح جميع الدورات واللقاءات والمقالات المنشورة</p>
       </div>
 
       <div className="space-y-4">
@@ -178,8 +158,6 @@ function ExploreContent() {
             { value: "fateh", label: "فاتح" },
             { value: "janah", label: "جناح" },
             { value: "diplomas", label: "الدبلومات" },
-            { value: "lecturers", label: "المحاضرون" },
-            { value: "media", label: "المكتبة الإعلامية" },
           ]}
         />
       </div>
@@ -195,30 +173,26 @@ function ExploreContent() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filtered.map((item, idx) => {
-            const href =
-              item.viewType === "media" && item.externalUrl
-                ? item.externalUrl
-                : `/view?type=${item.viewType}&id=${item.id}`
-            const isExternal = item.viewType === "media" && Boolean(item.externalUrl)
-
+            const theme = getTrackTheme(item.trackSlug)
             return (
               <AppleCardMotion key={`${item.viewType}-${item.id}`} index={idx}>
                 <Link
-                  href={href}
-                  target={isExternal ? "_blank" : undefined}
-                  rel={isExternal ? "noopener noreferrer" : undefined}
-                  className="ios-card p-5 flex flex-col justify-between gap-4 h-full hover:border-primary/45"
+                  href={`/view?type=${item.viewType}&id=${item.id}`}
+                  className="ios-card overflow-hidden flex flex-col justify-between h-full hover:border-primary/45"
                 >
-                  <div className="space-y-2">
-                    <Badge variant="secondary">{item.badge}</Badge>
-                    <h3 className="text-lg font-bold line-clamp-2">{item.title}</h3>
-                    {item.description && (
-                      <p className="text-sm text-muted-foreground line-clamp-3">{item.description}</p>
-                    )}
-                  </div>
-                  <div className="flex items-center text-xs font-medium text-primary pt-2 border-t border-border">
-                    <span>{isExternal ? "فتح الملف" : "عرض المحتوى"}</span>
-                    <ArrowLeft className="h-3.5 w-3.5 mr-1" />
+                  <div className="h-1.5 w-full" style={{ backgroundColor: theme.color }} />
+                  <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                    <div className="space-y-2">
+                      <Badge className={`${theme.softBg} border-0`}>{item.badge}</Badge>
+                      <h3 className="text-lg font-bold line-clamp-2">{item.title}</h3>
+                      {item.description && (
+                        <p className="text-sm text-muted-foreground line-clamp-3">{item.description}</p>
+                      )}
+                    </div>
+                    <div className="flex items-center text-xs font-medium text-primary pt-3 border-t border-border">
+                      <span>عرض المحتوى</span>
+                      <ArrowLeft className="h-3.5 w-3.5 mr-1" />
+                    </div>
                   </div>
                 </Link>
               </AppleCardMotion>
