@@ -17,6 +17,7 @@ import {
   Loader2,
   CheckCircle2,
   EyeOff,
+  Download,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -56,6 +57,7 @@ export default function DashboardOverview() {
   const [recent, setRecent] = useState<RecentItem[]>([])
   const [loading, setLoading] = useState(true)
   const [seeding, setSeeding] = useState(false)
+  const [exporting, setExporting] = useState(false)
 
   const loadDashboard = useCallback(async () => {
     setLoading(true)
@@ -196,6 +198,75 @@ export default function DashboardOverview() {
     }
   }
 
+  const handleExportJson = async () => {
+    setExporting(true)
+    try {
+      const [
+        learning_tracks,
+        lecturers,
+        zad_alrakb_courses,
+        zad_alrakb_lectures,
+        ajdal_meetings,
+        mortajez_articles,
+        mortajez_transcripts,
+        fateh_content,
+        special_diplomas,
+        special_diploma_lectures,
+        track_content,
+        media_library,
+      ] = await Promise.all([
+        listDocuments(COLLECTIONS.LEARNING_TRACKS),
+        listDocuments(COLLECTIONS.LECTURERS),
+        listDocuments(COLLECTIONS.ZAD_COURSES),
+        listDocuments(COLLECTIONS.ZAD_LECTURES),
+        listDocuments(COLLECTIONS.AJDAL_MEETINGS),
+        listDocuments(COLLECTIONS.MORTAJEZ_ARTICLES),
+        listDocuments(COLLECTIONS.MORTAJEZ_TRANSCRIPTS),
+        listDocuments(COLLECTIONS.FATEH_CONTENT),
+        listDocuments(COLLECTIONS.SPECIAL_DIPLOMAS),
+        listDocuments(COLLECTIONS.SPECIAL_DIPLOMA_LECTURES),
+        listDocuments(COLLECTIONS.TRACK_CONTENT),
+        listDocuments(COLLECTIONS.MEDIA_LIBRARY),
+      ])
+
+      const payload = {
+        exported_at: new Date().toISOString(),
+        project: "afras",
+        collections: {
+          learning_tracks,
+          lecturers,
+          zad_alrakb_courses,
+          zad_alrakb_lectures,
+          ajdal_meetings,
+          mortajez_articles,
+          mortajez_transcripts,
+          fateh_content,
+          special_diplomas,
+          special_diploma_lectures,
+          track_content,
+          media_library,
+        },
+      }
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      const dateStr = new Date().toISOString().slice(0, 10)
+      a.href = url
+      a.download = `afras-backup-${dateStr}.json`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+      toast.success("تم تصدير النسخة الاحتياطية بنجاح")
+    } catch (err) {
+      console.error(err)
+      toast.error("تعذر تصدير النسخة الاحتياطية")
+    } finally {
+      setExporting(false)
+    }
+  }
+
   const publishRate = summary.totalItems > 0 ? Math.round((summary.publishedItems / summary.totalItems) * 100) : 0
 
   const getAddHref = (slug: string) => {
@@ -240,6 +311,10 @@ export default function DashboardOverview() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <Button variant="outline" size="sm" onClick={handleExportJson} disabled={exporting}>
+              {exporting ? <Loader2 className="h-4 w-4 animate-spin ml-1" /> : <Download className="h-4 w-4 ml-1 text-primary" />}
+              تصدير نسخة احتياطية
+            </Button>
             <Button variant="outline" size="sm" onClick={handleSeedDemo} disabled={seeding}>
               {seeding ? <Loader2 className="h-4 w-4 animate-spin ml-1" /> : <Database className="h-4 w-4 ml-1 text-primary" />}
               تهيئة بيانات تجريبية

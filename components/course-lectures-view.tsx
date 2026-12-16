@@ -1,15 +1,15 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Plus, Search, BookOpen, Clock, Eye, Edit, Trash2, ArrowRight, Play, Headphones } from "lucide-react"
+import { Plus, Search, BookOpen, Clock, Eye, Edit, Trash2, ArrowRight, Play, Headphones, ArrowUp, ArrowDown, Globe, EyeOff } from "lucide-react"
 import Link from "next/link"
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog"
-import { COLLECTIONS, deleteDocument } from "@/lib/firebase/db"
+import { COLLECTIONS, deleteDocument, toggleDocumentField, updateDocument } from "@/lib/firebase/db"
 import { toast } from "sonner"
 
 interface Course {
@@ -40,12 +40,17 @@ interface CourseLecturesViewProps {
 }
 
 export default function CourseLecturesView({ course, lectures, onDeleted }: CourseLecturesViewProps) {
+  const [items, setItems] = useState<Lecture[]>(lectures)
   const [searchTerm, setSearchTerm] = useState("")
   const [filterStatus, setFilterStatus] = useState("all")
   const [deleteTarget, setDeleteTarget] = useState<Lecture | null>(null)
   const [deleting, setDeleting] = useState(false)
 
-  const filteredLectures = lectures.filter((lecture) => {
+  useEffect(() => {
+    setItems(lectures)
+  }, [lectures])
+
+  const filteredLectures = items.filter((lecture) => {
     const matchesSearch = lecture.title.toLowerCase().includes(searchTerm.toLowerCase())
     const matchesStatus =
       filterStatus === "all" ||
@@ -54,6 +59,38 @@ export default function CourseLecturesView({ course, lectures, onDeleted }: Cour
 
     return matchesSearch && matchesStatus
   })
+
+  const handleTogglePublish = async (lecture: Lecture) => {
+    const nextVal = !lecture.is_published
+    try {
+      await toggleDocumentField(COLLECTIONS.ZAD_LECTURES, lecture.id, "is_published", nextVal)
+      setItems((prev) => prev.map((l) => (l.id === lecture.id ? { ...l, is_published: nextVal } : l)))
+      toast.success(nextVal ? "تم نشر المحاضرة" : "تم تحويل المحاضرة لمسودة")
+    } catch (err) {
+      console.error(err)
+      toast.error("تعذر تغيير حالة النشر")
+    }
+  }
+
+  const handleMove = async (index: number, direction: -1 | 1) => {
+    const targetIdx = index + direction
+    if (targetIdx < 0 || targetIdx >= items.length) return
+    const next = [...items]
+    const [moved] = next.splice(index, 1)
+    next.splice(targetIdx, 0, moved)
+    const reordered = next.map((lec, i) => ({ ...lec, order_number: i + 1 }))
+    setItems(reordered)
+    try {
+      await Promise.all([
+        updateDocument(COLLECTIONS.ZAD_LECTURES, reordered[index].id, { order_number: reordered[index].order_number }),
+        updateDocument(COLLECTIONS.ZAD_LECTURES, reordered[targetIdx].id, { order_number: reordered[targetIdx].order_number }),
+      ])
+      toast.success("تم تحديث ترتيب المحاضرات")
+    } catch (err) {
+      console.error(err)
+      toast.error("تعذر حفظ الترتيب")
+    }
+  }
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return
@@ -201,7 +238,33 @@ export default function CourseLecturesView({ course, lectures, onDeleted }: Cour
                 </div>
                 
                 {/* Actions */}
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    disabled={items.findIndex((l) => l.id === lecture.id) === 0}
+                    onClick={() => handleMove(items.findIndex((l) => l.id === lecture.id), -1)}
+                    title="تحريك لأعلى"
+                  >
+                    <ArrowUp className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    disabled={items.findIndex((l) => l.id === lecture.id) === items.length - 1}
+                    onClick={() => handleMove(items.findIndex((l) => l.id === lecture.id), 1)}
+                    title="تحريك لأسفل"
+                  >
+                    <ArrowDown className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => handleTogglePublish(lecture)}
+                    title={lecture.is_published ? "إلغاء النشر" : "نشر"}
+                  >
+                    {lecture.is_published ? <EyeOff className="h-4 w-4" /> : <Globe className="h-4 w-4 text-primary" />}
+                  </Button>
                   <Link href={`/dashboard/zad-alrakb/lectures/edit?courseId=${course.id}&lectureId=${lecture.id}`}>
                     <Button variant="outline" size="sm">
                       <Edit className="h-4 w-4 ml-1" />

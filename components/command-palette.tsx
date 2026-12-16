@@ -18,7 +18,9 @@ import {
   Users,
   Layers,
   Globe,
+  Loader2,
 } from "lucide-react"
+import { COLLECTIONS, listDocuments } from "@/lib/firebase/db"
 
 interface CommandItem {
   label: string
@@ -59,6 +61,76 @@ export function CommandPalette({
 }) {
   const router = useRouter()
   const [query, setQuery] = useState("")
+  const [liveItems, setLiveItems] = useState<CommandItem[]>([])
+  const [loadingLive, setLoadingLive] = useState(false)
+  const [hasLoadedLive, setHasLoadedLive] = useState(false)
+
+  useEffect(() => {
+    if (!open || hasLoadedLive) return
+    let active = true
+    const loadLive = async () => {
+      setLoadingLive(true)
+      try {
+        const [courses, meetings, articles, diplomas, fateh, lecturers] = await Promise.all([
+          listDocuments<any>(COLLECTIONS.ZAD_COURSES),
+          listDocuments<any>(COLLECTIONS.AJDAL_MEETINGS),
+          listDocuments<any>(COLLECTIONS.MORTAJEZ_ARTICLES),
+          listDocuments<any>(COLLECTIONS.SPECIAL_DIPLOMAS),
+          listDocuments<any>(COLLECTIONS.FATEH_CONTENT),
+          listDocuments<any>(COLLECTIONS.LECTURERS),
+        ])
+        if (!active) return
+        const mapped: CommandItem[] = [
+          ...courses.map((c) => ({
+            label: c.title || "دورة بدون عنوان",
+            category: "زاد الركب",
+            href: `/dashboard/zad-alrakb/lectures?courseId=${c.id}`,
+            icon: BookOpen,
+          })),
+          ...meetings.map((m) => ({
+            label: m.title || "لقاء بدون عنوان",
+            category: "الأجدل",
+            href: `/dashboard/ajdal/edit?id=${m.id}`,
+            icon: MessageSquare,
+          })),
+          ...articles.map((a) => ({
+            label: a.title || "مقال بدون عنوان",
+            category: "المرتجز",
+            href: `/dashboard/mortajez/detail?id=${a.id}&type=article`,
+            icon: FileText,
+          })),
+          ...diplomas.map((d) => ({
+            label: d.title || "دبلومة بدون عنوان",
+            category: "الدبلومات",
+            href: `/dashboard/diplomas/detail?id=${d.id}`,
+            icon: GraduationCap,
+          })),
+          ...fateh.map((f) => ({
+            label: f.title || "محتوى بدون عنوان",
+            category: "فاتح",
+            href: `/dashboard/fateh/detail?id=${f.id}`,
+            icon: Sparkles,
+          })),
+          ...lecturers.map((l) => ({
+            label: l.name || "محاضر",
+            category: "محاضر",
+            href: "/dashboard/lecturers",
+            icon: Users,
+          })),
+        ]
+        setLiveItems(mapped)
+        setHasLoadedLive(true)
+      } catch (err) {
+        console.error("CommandPalette live search load error:", err)
+      } finally {
+        if (active) setLoadingLive(false)
+      }
+    }
+    loadLive()
+    return () => {
+      active = false
+    }
+  }, [open, hasLoadedLive])
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -71,11 +143,17 @@ export function CommandPalette({
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [open, onOpenChange])
 
-  const filtered = COMMAND_ITEMS.filter(
-    (item) =>
-      item.label.toLowerCase().includes(query.toLowerCase()) ||
-      item.category.toLowerCase().includes(query.toLowerCase())
-  )
+  const normalizedQuery = query.trim().toLowerCase()
+  const allItems = [...COMMAND_ITEMS, ...liveItems]
+  const filtered = (
+    normalizedQuery
+      ? allItems.filter(
+          (item) =>
+            item.label.toLowerCase().includes(normalizedQuery) ||
+            item.category.toLowerCase().includes(normalizedQuery)
+        )
+      : COMMAND_ITEMS
+  ).slice(0, 25)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -90,9 +168,10 @@ export function CommandPalette({
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="ابحث عن مسار، صفحة، أو إجراء سريع..."
+            placeholder="ابحث عن مسار، دورة، مقال، محاضر، أو إجراء..."
             className="border-0 shadow-none focus-visible:ring-0 px-0 bg-transparent text-base"
           />
+          {loadingLive && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground shrink-0" />}
         </div>
         <div className="max-h-80 overflow-y-auto p-2 space-y-1">
           {filtered.length === 0 ? (
@@ -100,7 +179,7 @@ export function CommandPalette({
           ) : (
             filtered.map((item) => (
               <button
-                key={item.href}
+                key={`${item.href}-${item.label}`}
                 type="button"
                 onClick={() => {
                   onOpenChange(false)

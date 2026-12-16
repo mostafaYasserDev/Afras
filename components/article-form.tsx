@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge"
 import { ArrowRight, Save, Loader2, X, Plus } from "lucide-react"
 import Link from "next/link"
 import { COLLECTIONS, createDocument, updateDocument } from "@/lib/firebase/db"
+import { validateOptionalUrl } from "@/lib/validators"
 import { toast } from "sonner"
 
 interface Lecturer {
@@ -83,6 +84,13 @@ export default function ArticleForm({ lecturers, tracks, article, mode, articleT
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (isTranscript) {
+      const urlErr = validateOptionalUrl(formData.file_url, "رابط الملف")
+      if (urlErr) {
+        toast.error(urlErr)
+        return
+      }
+    }
     setLoading(true)
 
     try {
@@ -217,13 +225,23 @@ export default function ArticleForm({ lecturers, tracks, article, mode, articleT
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="author">الكاتب</Label>
-                    <Input
-                      id="author"
-                      value={formData.author}
-                      onChange={(e) => handleInputChange("author", e.target.value)}
-                      placeholder="اكتب اسم الكاتب"
-                    />
+                    <Label htmlFor="author_id">الكاتب / المحاضر</Label>
+                    <Select
+                      value={formData.author_id || "none"}
+                      onValueChange={(value) => handleInputChange("author_id", value === "none" ? "" : value)}
+                    >
+                      <SelectTrigger className="rounded-xl">
+                        <SelectValue placeholder="اختر الكاتب" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">بدون كاتب محدد</SelectItem>
+                        {lecturers.map((lec) => (
+                          <SelectItem key={lec.id} value={lec.id}>
+                            {lec.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   <div className="space-y-2">

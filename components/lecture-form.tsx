@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ArrowRight, Save, Loader2 } from "lucide-react"
 import Link from "next/link"
 import { COLLECTIONS, createDocument, updateDocument } from "@/lib/firebase/db"
+import { validateOptionalUrl } from "@/lib/validators"
 import { toast } from "sonner"
 
 interface Course {
@@ -72,6 +73,12 @@ export default function LectureForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    const vErr = validateOptionalUrl(formData.video_url, "رابط الفيديو")
+    const aErr = validateOptionalUrl(formData.audio_url, "رابط التسجيل الصوتي")
+    if (vErr || aErr) {
+      toast.error(vErr || aErr)
+      return
+    }
     setIsLoading(true)
 
     try {

@@ -1,16 +1,18 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Plus, Search, MessageSquare, Calendar, MapPin, Users, Edit, Trash2, FileText } from "lucide-react"
-import { TrackBannerHeader } from "@/components/track-header"
-import Link from "next/link"
+import { TelegramFolderTabs } from "@/components/ui/tabs"
+import { BulkActionsBar } from "@/components/ui/bulk-actions-bar"
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog"
-import { COLLECTIONS, deleteDocument } from "@/lib/firebase/db"
+import { AppleCardMotion } from "@/components/ui/motion"
+import { TrackBannerHeader } from "@/components/track-header"
+import { Plus, Search, MessageSquare, Calendar, MapPin, Users, Edit, Trash2, FileText, Globe, EyeOff, Check } from "lucide-react"
+import { COLLECTIONS, deleteDocument, toggleDocumentField } from "@/lib/firebase/db"
+import { getTrackTheme } from "@/lib/tracks-theme"
 import { toast } from "sonner"
 
 interface DialogueSession {
@@ -30,47 +32,98 @@ interface DialogueSession {
   created_at: string
 }
 
-interface Track {
-  id: string
-  name: string
-  color: string
-}
-
 interface DialogueSessionsViewProps {
   sessions: DialogueSession[]
-  tracks: Track[]
+  tracks?: { id: string; name: string; color: string }[]
   selectedStatus?: string
   selectedTrack?: string
   onDeleted?: (id: string) => void
 }
 
-export default function DialogueSessionsView({ sessions, tracks, selectedStatus, selectedTrack, onDeleted }: DialogueSessionsViewProps) {
+export default function DialogueSessionsView({
+  sessions,
+  selectedStatus,
+  onDeleted,
+}: DialogueSessionsViewProps) {
+  const [items, setItems] = useState<DialogueSession[]>(sessions)
   const [searchTerm, setSearchTerm] = useState("")
   const [filterStatus, setFilterStatus] = useState(selectedStatus || "all")
-  const [filterTrack, setFilterTrack] = useState(selectedTrack || "all")
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [bulkBusy, setBulkBusy] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<DialogueSession | null>(null)
   const [deleting, setDeleting] = useState(false)
 
-  const filteredSessions = sessions.filter((session) => {
+  useEffect(() => {
+    setItems(sessions)
+  }, [sessions])
+
+  const theme = getTrackTheme("ajdal")
+
+  const filteredSessions = items.filter((session) => {
+    const q = searchTerm.toLowerCase()
     const matchesSearch =
-      session.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (session.moderator || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (session.lecturers?.name && session.lecturers.name.toLowerCase().includes(searchTerm.toLowerCase()))
-
-    const matchesStatus = filterStatus === "all" || (filterStatus === "published" ? session.is_published : !session.is_published)
-
+      (session.title || "").toLowerCase().includes(q) ||
+      (session.moderator || "").toLowerCase().includes(q) ||
+      (session.lecturers?.name || "").toLowerCase().includes(q)
+    const matchesStatus =
+      filterStatus === "all" ||
+      (filterStatus === "published" && session.is_published) ||
+      (filterStatus === "draft" && !session.is_published)
     return matchesSearch && matchesStatus
   })
 
-  const getStatusLabel = (published: boolean) => (published ? "منشور" : "مسودة")
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+  }
 
-  const getStatusColor = (published: boolean) => (published ? "bg-green-100 text-green-800" : "bg-secondary text-foreground")
+  const handleTogglePublish = async (session: DialogueSession) => {
+    const nextVal = !session.is_published
+    try {
+      await toggleDocumentField(COLLECTIONS.AJDAL_MEETINGS, session.id, "is_published", nextVal)
+      setItems((prev) => prev.map((s) => (s.id === session.id ? { ...s, is_published: nextVal } : s)))
+      toast.success(nextVal ? "تم نشر اللقاء" : "تم تحويل اللقاء لمسودة")
+    } catch (err) {
+      console.error(err)
+      toast.error("تعذر تغيير حالة النشر")
+    }
+  }
+
+  const handleBulkPublish = async (publish: boolean) => {
+    setBulkBusy(true)
+    try {
+      await Promise.all(selectedIds.map((id) => toggleDocumentField(COLLECTIONS.AJDAL_MEETINGS, id, "is_published", publish)))
+      setItems((prev) => prev.map((s) => (selectedIds.includes(s.id) ? { ...s, is_published: publish } : s)))
+      toast.success(publish ? `تم نشر ${selectedIds.length} لقاءات` : `تم تحويل ${selectedIds.length} لقاءات لمسودة`)
+      setSelectedIds([])
+    } catch (err) {
+      console.error(err)
+      toast.error("حدث خطأ أثناء التحديث الجماعي")
+    } finally {
+      setBulkBusy(false)
+    }
+  }
+
+  const handleBulkDelete = async () => {
+    setBulkBusy(true)
+    try {
+      await Promise.all(selectedIds.map((id) => deleteDocument(COLLECTIONS.AJDAL_MEETINGS, id)))
+      setItems((prev) => prev.filter((s) => !selectedIds.includes(s.id)))
+      toast.success(`تم حذف ${selectedIds.length} لقاءات`)
+      setSelectedIds([])
+    } catch (err) {
+      console.error(err)
+      toast.error("حدث خطأ أثناء الحذف الجماعي")
+    } finally {
+      setBulkBusy(false)
+    }
+  }
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return
     setDeleting(true)
     try {
       await deleteDocument(COLLECTIONS.AJDAL_MEETINGS, deleteTarget.id)
+      setItems((prev) => prev.filter((s) => s.id !== deleteTarget.id))
       toast.success(`تم حذف اللقاء "${deleteTarget.title}"`)
       onDeleted?.(deleteTarget.id)
       setDeleteTarget(null)
@@ -85,16 +138,14 @@ export default function DialogueSessionsView({ sessions, tracks, selectedStatus,
   const formatDate = (dateString: string) => {
     if (!dateString) return "غير محدد"
     try {
-      const df = new Intl.DateTimeFormat("ar-EG-u-ca-gregory-nu-latn", {
+      return new Intl.DateTimeFormat("ar-EG-u-ca-gregory-nu-latn", {
         timeZone: "UTC",
         year: "numeric",
         month: "long",
         day: "numeric",
-      })
-      return df.format(new Date(dateString))
+      }).format(new Date(dateString))
     } catch {
-      const d = new Date(dateString)
-      return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`
+      return dateString
     }
   }
 
@@ -114,121 +165,148 @@ export default function DialogueSessionsView({ sessions, tracks, selectedStatus,
         }
       />
 
-      {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-4">
-        <div className="flex-1">
-          <div className="relative">
-            <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-            <Input
-              placeholder="البحث في لقاءات الأجدل..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pr-10 text-base"
-            />
-          </div>
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+        <div className="relative flex-1 max-w-md">
+          <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground h-4 w-4" />
+          <Input
+            placeholder="البحث في لقاءات الأجدل..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pr-10 rounded-2xl bg-card"
+          />
         </div>
-        <Select value={filterTrack} onValueChange={setFilterTrack}>
-          <SelectTrigger className="w-full sm:w-[150px] text-base">
-            <SelectValue placeholder="النوع" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ajdal">لقاءات الأجدل</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select value={filterStatus} onValueChange={setFilterStatus}>
-          <SelectTrigger className="w-full sm:w-[150px] text-base">
-            <SelectValue placeholder="الحالة" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">جميع الحالات</SelectItem>
-            <SelectItem value="published">منشور</SelectItem>
-            <SelectItem value="draft">مسودة</SelectItem>
-          </SelectContent>
-        </Select>
+
+        <TelegramFolderTabs
+          layoutId="ajdal-status-tabs"
+          value={filterStatus}
+          onChange={setFilterStatus}
+          items={[
+            { value: "all", label: "الكل", count: items.length },
+            { value: "published", label: "منشور", count: items.filter((s) => s.is_published).length },
+            { value: "draft", label: "مسودة", count: items.filter((s) => !s.is_published).length },
+          ]}
+        />
       </div>
 
-      {/* Sessions Grid - two per row on large screens */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-8">
-        {filteredSessions.map((session) => (
-          <Card key={session.id} className="hover:shadow-lg transition-shadow">
-            <CardHeader>
-              <div className="flex items-start justify-between">
-                <div className="flex-1">
-                  <CardTitle className="text-lg text-foreground line-clamp-2">{session.title}</CardTitle>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Badge className={getStatusColor(session.is_published)}>{getStatusLabel(session.is_published)}</Badge>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground line-clamp-3 mb-4">{session.description}</p>
+      <BulkActionsBar
+        selectedCount={selectedIds.length}
+        busy={bulkBusy}
+        onClear={() => setSelectedIds([])}
+        onPublishSelected={() => handleBulkPublish(true)}
+        onUnpublishSelected={() => handleBulkPublish(false)}
+        onDeleteSelected={handleBulkDelete}
+      />
 
-              {/* Session Details */}
-              <div className="space-y-2 mb-4">
-                {session.lecturers?.name && (
-                  <div className="flex items-center text-sm text-muted-foreground">
-                    <Users className="h-4 w-4 ml-2" />
-                    <span>المحاضر: {session.lecturers.name}</span>
-                  </div>
-                )}
-                {session.moderator && !session.lecturers?.name && (
-                  <div className="flex items-center text-sm text-muted-foreground">
-                    <Users className="h-4 w-4 ml-2" />
-                    <span>المشرف: {session.moderator}</span>
-                  </div>
-                )}
-                {session.location && (
-                  <div className="flex items-center text-sm text-muted-foreground">
-                    <MapPin className="h-4 w-4 ml-2" />
-                    <span>{session.location}</span>
-                  </div>
-                )}
-                {session.meeting_date && (
-                  <div className="flex items-center text-sm text-muted-foreground">
-                    <Calendar className="h-4 w-4 ml-2" />
-                    <span>{formatDate(session.meeting_date)}</span>
-                  </div>
-                )}
-                {session.transcript && (
-                  <div className="flex items-center text-sm text-muted-foreground">
-                    <FileText className="h-4 w-4 ml-2" />
-                    <span>يوجد تفريغ</span>
-                  </div>
-                )}
-              </div>
+      {filteredSessions.length === 0 ? (
+        <div className="ios-card p-12 text-center space-y-4">
+          <MessageSquare className="h-12 w-12 text-muted-foreground mx-auto" />
+          <div className="space-y-1">
+            <h3 className="text-lg font-semibold">لا توجد لقاءات أجدل</h3>
+            <p className="text-sm text-muted-foreground">لم يتم العثور على لقاءات أجدل تطابق معايير البحث</p>
+          </div>
+          <Link href="/dashboard/ajdal/add">
+            <Button size="sm">
+              <Plus className="h-4 w-4 ml-1" />
+              إضافة لقاء
+            </Button>
+          </Link>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filteredSessions.map((session, idx) => {
+            const isSelected = selectedIds.includes(session.id)
+            return (
+              <AppleCardMotion
+                key={session.id}
+                index={idx}
+                className={`ios-card overflow-hidden flex flex-col justify-between ${isSelected ? "ring-2 ring-primary" : ""}`}
+              >
+                <div className="h-1.5 w-full" style={{ backgroundColor: theme.color }} />
+                <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => toggleSelect(session.id)}
+                        aria-label={`تحديد ${session.title}`}
+                        className={`mt-1 size-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+                          isSelected ? "bg-primary border-primary text-white" : "border-input bg-card"
+                        }`}
+                      >
+                        {isSelected && <Check className="h-3.5 w-3.5" />}
+                      </button>
+                      <div className="flex-1 min-w-0">
+                        <h3 className="text-lg font-bold line-clamp-2">{session.title}</h3>
+                      </div>
+                      <Badge variant={session.is_published ? "default" : "secondary"}>
+                        {session.is_published ? "منشور" : "مسودة"}
+                      </Badge>
+                    </div>
 
-              {/* Actions */}
-              <div className="flex items-center justify-end">
-                <div className="flex gap-2">
-                  <Link href={`/dashboard/ajdal/edit?id=${session.id}`}>
-                    <Button variant="outline" size="sm">
-                      <Edit className="h-4 w-4 ml-2" />
-                      تعديل
-                    </Button>
-                  </Link>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setDeleteTarget(session)}
-                    className="text-red-600 hover:text-red-700"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                    {session.description && (
+                      <p className="text-sm text-muted-foreground line-clamp-2">{session.description}</p>
+                    )}
+
+                    <div className="space-y-1.5 text-xs text-muted-foreground">
+                      <div className="flex items-center gap-2">
+                        <Calendar className="h-3.5 w-3.5" />
+                        <span>{formatDate(session.meeting_date)}</span>
+                      </div>
+                      {session.location && (
+                        <div className="flex items-center gap-2">
+                          <MapPin className="h-3.5 w-3.5" />
+                          <span className="truncate">{session.location}</span>
+                        </div>
+                      )}
+                      {session.moderator && (
+                        <div className="flex items-center gap-2">
+                          <Users className="h-3.5 w-3.5" />
+                          <span>المحاور: {session.moderator}</span>
+                        </div>
+                      )}
+                      {session.transcript && (
+                        <div className="flex items-center gap-2 text-primary">
+                          <FileText className="h-3.5 w-3.5" />
+                          <span>متوفر تفريغ نصي</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-3 border-t border-border">
+                    <Link href={`/dashboard/ajdal/edit?id=${session.id}`}>
+                      <Button variant="outline" size="sm">
+                        <Edit className="h-4 w-4 ml-1" />
+                        تعديل
+                      </Button>
+                    </Link>
+
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleTogglePublish(session)}
+                        title={session.is_published ? "إلغاء النشر" : "نشر"}
+                      >
+                        {session.is_published ? <EyeOff className="h-4 w-4" /> : <Globe className="h-4 w-4 text-primary" />}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setDeleteTarget(session)}
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {filteredSessions.length === 0 && (
-        <div className="text-center py-12">
-          <MessageSquare className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-foreground mb-2">لا توجد لقاءات أجدل</h3>
-          <p className="text-muted-foreground">لم يتم العثور على لقاءات أجدل تطابق معايير البحث</p>
+              </AppleCardMotion>
+            )
+          })}
         </div>
       )}
+
       <ConfirmDeleteDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(open) => !open && setDeleteTarget(null)}

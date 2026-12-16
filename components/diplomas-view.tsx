@@ -1,64 +1,113 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Plus, Search, BookOpen, Clock, Users, Edit, Trash2, Play, Headphones, FileText } from "lucide-react"
-import { TrackBannerHeader } from "@/components/track-header"
-import Link from "next/link"
+import { TelegramFolderTabs } from "@/components/ui/tabs"
+import { BulkActionsBar } from "@/components/ui/bulk-actions-bar"
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog"
-import { COLLECTIONS, deleteParentWithChildren } from "@/lib/firebase/db"
+import { AppleCardMotion } from "@/components/ui/motion"
+import { TrackBannerHeader } from "@/components/track-header"
+import { Plus, Search, BookOpen, Users, Edit, Trash2, Globe, EyeOff, Eye, Check } from "lucide-react"
+import { COLLECTIONS, deleteParentWithChildren, toggleDocumentField } from "@/lib/firebase/db"
+import { getTrackTheme } from "@/lib/tracks-theme"
 import { toast } from "sonner"
 
 interface Course {
   id: string
   title: string
   description: string
-  duration_hours?: number
-  requirements?: string
-  certificate_template?: string
   is_published: boolean
   is_featured: boolean
   created_at: string
   lecturers: { name: string } | null
 }
 
-interface Lecturer {
-  id: string
-  name: string
-}
-
 interface DiplomasViewProps {
   courses: Course[]
-  lecturers: Lecturer[]
+  lecturers?: { id: string; name: string }[]
   onDeleted?: (id: string) => void
 }
 
-export default function DiplomasView({ courses, lecturers, onDeleted }: DiplomasViewProps) {
+export default function DiplomasView({ courses, onDeleted }: DiplomasViewProps) {
+  const [items, setItems] = useState<Course[]>(courses)
   const [searchTerm, setSearchTerm] = useState("")
-  const [filterLecturer, setFilterLecturer] = useState("all")
   const [filterStatus, setFilterStatus] = useState("all")
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [bulkBusy, setBulkBusy] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<Course | null>(null)
   const [deleting, setDeleting] = useState(false)
 
-  const filteredCourses = courses.filter((course) => {
-    const matchesSearch = 
-      course.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      course.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (course.lecturers?.name && course.lecturers.name.toLowerCase().includes(searchTerm.toLowerCase()))
+  useEffect(() => {
+    setItems(courses)
+  }, [courses])
 
-    const matchesLecturer = filterLecturer === "all" || (course as any).lecturer_id === filterLecturer
-    const matchesLevel = true
-    const matchesStatus = filterStatus === "all" || 
+  const theme = getTrackTheme("diplomas")
+
+  const filteredCourses = items.filter((course) => {
+    const q = searchTerm.toLowerCase()
+    const matchesSearch =
+      (course.title || "").toLowerCase().includes(q) ||
+      (course.description || "").toLowerCase().includes(q) ||
+      (course.lecturers?.name || "").toLowerCase().includes(q)
+    const matchesStatus =
+      filterStatus === "all" ||
       (filterStatus === "published" && course.is_published) ||
-      (filterStatus === "draft" && !course.is_published) ||
-      (filterStatus === "featured" && course.is_featured)
-
-    return matchesSearch && matchesLecturer && matchesLevel && matchesStatus
+      (filterStatus === "draft" && !course.is_published)
+    return matchesSearch && matchesStatus
   })
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+  }
+
+  const handleTogglePublish = async (course: Course) => {
+    const nextVal = !course.is_published
+    try {
+      await toggleDocumentField(COLLECTIONS.SPECIAL_DIPLOMAS, course.id, "is_published", nextVal)
+      setItems((prev) => prev.map((c) => (c.id === course.id ? { ...c, is_published: nextVal } : c)))
+      toast.success(nextVal ? "تم نشر الدبلومة" : "تم تحويل الدبلومة لمسودة")
+    } catch (err) {
+      console.error(err)
+      toast.error("تعذر تغيير حالة النشر")
+    }
+  }
+
+  const handleBulkPublish = async (publish: boolean) => {
+    setBulkBusy(true)
+    try {
+      await Promise.all(selectedIds.map((id) => toggleDocumentField(COLLECTIONS.SPECIAL_DIPLOMAS, id, "is_published", publish)))
+      setItems((prev) => prev.map((c) => (selectedIds.includes(c.id) ? { ...c, is_published: publish } : c)))
+      toast.success(publish ? `تم نشر ${selectedIds.length} دبلومات` : `تم تحويل ${selectedIds.length} دبلومات لمسودة`)
+      setSelectedIds([])
+    } catch (err) {
+      console.error(err)
+      toast.error("حدث خطأ أثناء التحديث الجماعي")
+    } finally {
+      setBulkBusy(false)
+    }
+  }
+
+  const handleBulkDelete = async () => {
+    setBulkBusy(true)
+    try {
+      await Promise.all(
+        selectedIds.map((id) =>
+          deleteParentWithChildren(COLLECTIONS.SPECIAL_DIPLOMAS, id, COLLECTIONS.SPECIAL_DIPLOMA_LECTURES, "diploma_id")
+        )
+      )
+      setItems((prev) => prev.filter((c) => !selectedIds.includes(c.id)))
+      toast.success(`تم حذف ${selectedIds.length} دبلومات ومحاضراتها`)
+      setSelectedIds([])
+    } catch (err) {
+      console.error(err)
+      toast.error("حدث خطأ أثناء الحذف الجماعي")
+    } finally {
+      setBulkBusy(false)
+    }
+  }
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return
@@ -70,6 +119,7 @@ export default function DiplomasView({ courses, lecturers, onDeleted }: Diplomas
         COLLECTIONS.SPECIAL_DIPLOMA_LECTURES,
         "diploma_id"
       )
+      setItems((prev) => prev.filter((c) => c.id !== deleteTarget.id))
       toast.success(`تم حذف الدبلومة "${deleteTarget.title}" وجميع محاضراتها`)
       onDeleted?.(deleteTarget.id)
       setDeleteTarget(null)
@@ -80,10 +130,6 @@ export default function DiplomasView({ courses, lecturers, onDeleted }: Diplomas
       setDeleting(false)
     }
   }
-
-  const getLevelLabel = (_level: string) => ""
-
-  const getLevelColor = (_level: string) => "bg-secondary text-foreground"
 
   return (
     <div className="space-y-6">
@@ -101,134 +147,136 @@ export default function DiplomasView({ courses, lecturers, onDeleted }: Diplomas
         }
       />
 
-      {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-4">
-        <div className="flex-1">
-          <div className="relative">
-            <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-            <Input
-              placeholder="البحث في الدبلومات..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pr-10 text-base"
-            />
-          </div>
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+        <div className="relative flex-1 max-w-md">
+          <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground h-4 w-4" />
+          <Input
+            placeholder="ابحث في الدبلومات..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pr-10 rounded-2xl bg-card"
+          />
         </div>
-        <Select value={filterLecturer} onValueChange={setFilterLecturer}>
-          <SelectTrigger className="w-full sm:w-[150px] text-base">
-            <SelectValue placeholder="المحاضر" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">جميع المحاضرين</SelectItem>
-            {lecturers.map((lecturer) => (
-              <SelectItem key={lecturer.id} value={lecturer.id}>
-                {lecturer.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        
-        <Select value={filterStatus} onValueChange={setFilterStatus}>
-          <SelectTrigger className="w-full sm:w-[150px] text-base">
-            <SelectValue placeholder="الحالة" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">جميع الحالات</SelectItem>
-            <SelectItem value="published">منشور</SelectItem>
-            <SelectItem value="draft">مسودة</SelectItem>
-            <SelectItem value="featured">مميز</SelectItem>
-          </SelectContent>
-        </Select>
+
+        <TelegramFolderTabs
+          layoutId="diplomas-status-tabs"
+          value={filterStatus}
+          onChange={setFilterStatus}
+          items={[
+            { value: "all", label: "الكل", count: items.length },
+            { value: "published", label: "منشور", count: items.filter((c) => c.is_published).length },
+            { value: "draft", label: "مسودة", count: items.filter((c) => !c.is_published).length },
+          ]}
+        />
       </div>
 
-      {/* Courses Grid (two per row on large screens) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
-        {filteredCourses.map((course) => (
-          <Card key={course.id} className="hover:shadow-lg transition-shadow">
-            <CardHeader>
-              <div className="flex items-start justify-between">
-                <div className="flex-1">
-                  <CardTitle className="text-lg text-foreground line-clamp-2">
-                    {course.title}
-                  </CardTitle>
-                </div>
-                <div className="flex items-center gap-2">
-                  {course.is_featured && (
-                    <Badge className="bg-yellow-100 text-yellow-800">
-                      مميز
-                    </Badge>
-                  )}
-                  <Badge variant={course.is_published ? "default" : "secondary"}>
-                    {course.is_published ? "منشور" : "مسودة"}
-                  </Badge>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground line-clamp-3 mb-4">
-                {course.description}
-              </p>
+      <BulkActionsBar
+        selectedCount={selectedIds.length}
+        busy={bulkBusy}
+        onClear={() => setSelectedIds([])}
+        onPublishSelected={() => handleBulkPublish(true)}
+        onUnpublishSelected={() => handleBulkPublish(false)}
+        onDeleteSelected={handleBulkDelete}
+      />
 
-              {/* Course Meta */}
-              <div className="space-y-2 mb-4">
-                {course.lecturers?.name && (
-                  <div className="flex items-center text-sm text-muted-foreground">
-                    <Users className="h-4 w-4 ml-2" />
-                    <span>{course.lecturers.name}</span>
+      {filteredCourses.length === 0 ? (
+        <div className="ios-card p-12 text-center space-y-4">
+          <BookOpen className="h-12 w-12 text-muted-foreground mx-auto" />
+          <div className="space-y-1">
+            <h3 className="text-lg font-semibold">لا توجد دبلومات</h3>
+            <p className="text-sm text-muted-foreground">لم يتم العثور على دبلومات تطابق معايير البحث</p>
+          </div>
+          <Link href="/dashboard/diplomas/add">
+            <Button size="sm">
+              <Plus className="h-4 w-4 ml-1" />
+              إضافة دبلومة
+            </Button>
+          </Link>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filteredCourses.map((course, idx) => {
+            const isSelected = selectedIds.includes(course.id)
+            return (
+              <AppleCardMotion
+                key={course.id}
+                index={idx}
+                className={`ios-card overflow-hidden flex flex-col justify-between ${isSelected ? "ring-2 ring-primary" : ""}`}
+              >
+                <div className="h-1.5 w-full" style={{ backgroundColor: theme.color }} />
+                <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => toggleSelect(course.id)}
+                        aria-label={`تحديد ${course.title}`}
+                        className={`mt-1 size-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+                          isSelected ? "bg-primary border-primary text-white" : "border-input bg-card"
+                        }`}
+                      >
+                        {isSelected && <Check className="h-3.5 w-3.5" />}
+                      </button>
+                      <h3 className="text-lg font-bold line-clamp-2 flex-1">{course.title}</h3>
+                      <Badge variant={course.is_published ? "default" : "secondary"}>
+                        {course.is_published ? "منشور" : "مسودة"}
+                      </Badge>
+                    </div>
+
+                    {course.description && (
+                      <p className="text-sm text-muted-foreground line-clamp-2">{course.description}</p>
+                    )}
+
+                    {course.lecturers?.name && (
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <Users className="h-3.5 w-3.5" />
+                        <span>{course.lecturers.name}</span>
+                      </div>
+                    )}
                   </div>
-                )}
 
-                {/* لا نعرض مدة للدبلومة */}
+                  <div className="flex items-center justify-between pt-3 border-t border-border gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <Link href={`/dashboard/diplomas/detail?id=${course.id}`}>
+                        <Button variant="default" size="sm">
+                          <Eye className="h-4 w-4 ml-1" />
+                          المحاضرات
+                        </Button>
+                      </Link>
+                      <Link href={`/dashboard/diplomas/edit?id=${course.id}`}>
+                        <Button variant="outline" size="sm">
+                          <Edit className="h-4 w-4 ml-1" />
+                          تعديل
+                        </Button>
+                      </Link>
+                    </div>
 
-                {(course as any).requirements && (
-                  <div className="flex items-center text-sm text-muted-foreground">
-                    <span>
-                      المتطلبات: {(course as any).requirements}
-                    </span>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleTogglePublish(course)}
+                        title={course.is_published ? "إلغاء النشر" : "نشر"}
+                      >
+                        {course.is_published ? <EyeOff className="h-4 w-4" /> : <Globe className="h-4 w-4 text-primary" />}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setDeleteTarget(course)}
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </div>
-                )}
-              </div>
-
-              {/* Actions */}
-              <div className="flex items-center justify-between">
-                <Link href={`/dashboard/diplomas/detail?id=${course.id}`}>
-                  <Button variant="outline" size="sm">
-                    <BookOpen className="h-4 w-4 ml-2" />
-                    عرض التفاصيل
-                  </Button>
-                </Link>
-                <div className="flex gap-2">
-                  <Link href={`/dashboard/diplomas/edit?id=${course.id}`}>
-                    <Button variant="ghost" size="sm">
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                  </Link>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setDeleteTarget(course)}
-                    className="text-red-600 hover:text-red-700"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {filteredCourses.length === 0 && (
-        <div className="text-center py-12">
-          <BookOpen className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-foreground mb-2">
-            لا توجد دبلومات خاصة
-          </h3>
-          <p className="text-muted-foreground">
-            لم يتم العثور على دبلومات تطابق معايير البحث
-          </p>
+              </AppleCardMotion>
+            )
+          })}
         </div>
       )}
+
       <ConfirmDeleteDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(open) => !open && setDeleteTarget(null)}

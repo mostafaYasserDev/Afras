@@ -14,6 +14,7 @@ import { ArrowRight, Save, Loader2, X, Plus, FileText, ImageIcon, Video, Music, 
 import { motion } from "framer-motion"
 import Link from "next/link"
 import { COLLECTIONS, createDocument, updateDocument } from "@/lib/firebase/db"
+import { validateOptionalUrl } from "@/lib/validators"
 import { toast } from "sonner"
 
 interface MediaItem {
@@ -65,6 +66,26 @@ export default function MediaForm({ mediaItem, mode }: MediaFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    const thumbErr = validateOptionalUrl(formData.thumbnail_url, "رابط الصورة المصغرة")
+    if (thumbErr) {
+      toast.error(thumbErr)
+      return
+    }
+    if (selectedTypes.length > 0) {
+      for (const t of selectedTypes) {
+        const err = validateOptionalUrl(urlsByType[t], `رابط ${ALL_TYPES.find((x) => x.value === t)?.label || t}`)
+        if (err) {
+          toast.error(err)
+          return
+        }
+      }
+    } else {
+      const err = validateOptionalUrl(formData.external_url, "رابط الملف")
+      if (err) {
+        toast.error(err)
+        return
+      }
+    }
     setLoading(true)
 
     try {

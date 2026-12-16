@@ -37,7 +37,8 @@ const ROLE_LABELS: Record<string, string> = {
 }
 
 export default function AdminsPage() {
-  const { user } = useAuth()
+  const { user, adminProfile } = useAuth()
+  const canManageAdmins = adminProfile?.role === "super_admin" || adminProfile?.role === "admin"
   const [admins, setAdmins] = useState<AdminUserProfile[]>([])
   const [loading, setLoading] = useState(true)
   const [updatingId, setUpdatingId] = useState<string | null>(null)
@@ -294,7 +295,7 @@ export default function AdminsPage() {
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-border">
                     <div className="flex items-center gap-2.5 flex-1 min-w-[160px]">
                       <Select
-                        disabled={isSelf || isBusy}
+                        disabled={isSelf || isBusy || !canManageAdmins || (admin.role === "super_admin" && adminProfile?.role !== "super_admin")}
                         value={admin.role || (admin.is_active ? "admin" : "pending")}
                         onValueChange={(val) => handleRoleChange(admin, val)}
                       >
@@ -316,7 +317,7 @@ export default function AdminsPage() {
                           <Loader2 className="h-4 w-4 animate-spin text-primary" />
                         ) : (
                           <Switch
-                            disabled={isSelf}
+                            disabled={isSelf || !canManageAdmins || (admin.role === "super_admin" && adminProfile?.role !== "super_admin")}
                             checked={Boolean(admin.is_active)}
                             onCheckedChange={(checked) => handleToggleActive(admin, checked)}
                             aria-label={`تفعيل أو تعطيل ${admin.name || admin.email}`}
@@ -334,7 +335,7 @@ export default function AdminsPage() {
                         <Eye className="h-4 w-4" />
                       </Button>
 
-                      {!isSelf && (
+                      {!isSelf && canManageAdmins && (admin.role !== "super_admin" || adminProfile?.role === "super_admin") && (
                         <Button
                           variant="ghost"
                           size="icon"

@@ -6,38 +6,51 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isActiveAdmin() {
+    function adminDoc() {
+      return get(/databases/$(database)/documents/admin_users/$(request.auth.uid)).data;
+    }
+
+    function isActiveStaff() {
       return isSignedIn()
         && exists(/databases/$(database)/documents/admin_users/$(request.auth.uid))
-        && get(/databases/$(database)/documents/admin_users/$(request.auth.uid)).data.is_active == true;
+        && adminDoc().is_active == true
+        && adminDoc().role in ['super_admin', 'admin', 'editor'];
+    }
+
+    function isAdminManager() {
+      return isActiveStaff() && adminDoc().role in ['super_admin', 'admin'];
+    }
+
+    function isSuperAdmin() {
+      return isActiveStaff() && adminDoc().role == 'super_admin';
     }
 
     match /admin_users/{userId} {
-      allow read: if isSignedIn() && (request.auth.uid == userId || isActiveAdmin());
+      allow read: if isSignedIn() && (request.auth.uid == userId || isActiveStaff());
       allow create: if isSignedIn()
         && request.auth.uid == userId
         && request.resource.data.user_id == request.auth.uid
         && request.resource.data.is_active == false
         && request.resource.data.role == 'pending';
-      allow update, delete: if isActiveAdmin();
+      // Editors cannot modify/delete admins; only super_admin can modify a super_admin
+      allow update, delete: if isAdminManager()
+        && (resource.data.role != 'super_admin' || isSuperAdmin());
     }
 
-    // Active tracks and lecturers are readable publicly for the website
     match /learning_tracks/{docId} {
-      allow read: if resource.data.is_active == true || isActiveAdmin();
-      allow write: if isActiveAdmin();
+      allow read: if resource.data.is_active == true || isActiveStaff();
+      allow write: if isAdminManager();
     }
 
     match /lecturers/{docId} {
-      allow read: if resource.data.is_active == true || isActiveAdmin();
-      allow write: if isActiveAdmin();
+      allow read: if resource.data.is_active == true || isActiveStaff();
+      allow write: if isActiveStaff();
     }
 
-    // Published educational content is readable publicly; all writes require active admin
     match /{collection}/{docId} {
       allow read: if collection != 'admin_users'
-        && (resource.data.is_published == true || isActiveAdmin());
-      allow write: if collection != 'admin_users' && isActiveAdmin();
+        && (resource.data.is_published == true || isActiveStaff());
+      allow write: if collection != 'admin_users' && isActiveStaff();
     }
   }
 }
